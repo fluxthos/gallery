@@ -1,0 +1,13 @@
+:root{
+  --radius-xs:4px;
+  --radius-sm:6px;
+  --radius-md:10px;
+  --radius-lg:14px;
+  --radius-xl:20px;
+  --radius-2xl:28px;
+  --radius-pill:999px;
+  --radius-tile:10px;    /* photo tile */
+  --radius-panel:16px;   /* glass panel / card */
+  --radius-sheet:20px;   /* mobile sheet, dialog */
+  --border-hairline:1px;
+}

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<!-- @template name="Gallery library screen" description="Lumina desktop library: glass title bar, sidebar, sticky toolbar and photo grid" -->
+<helmet><script src="./ds-base.js"></script><style>html,body{margin:0;height:100%}</style></helmet>
+<div style="height:100vh;display:flex;flex-direction:column;overflow:hidden;font-family:var(--font-sans);color:var(--text-primary);background:var(--bg-canvas);background-image:var(--bg-mesh);-webkit-font-smoothing:antialiased">
+<div style="flex:none;height:48px;display:flex;align-items:center;gap:12px;padding:0 8px 0 16px;border-bottom:1px solid var(--stroke-hairline);background:var(--glass-strong);backdrop-filter:blur(32px) saturate(180%);-webkit-backdrop-filter:blur(32px) saturate(180%)">
+<span style="font:200 19px/1 var(--font-sans);letter-spacing:-.03em">Lumina</span>
+<span style="width:1px;height:18px;background:var(--stroke)"></span>
+<span style="font:var(--type-label-sm);color:var(--text-muted)">Library</span>
+</div>
+<div style="flex:1;min-height:0;display:flex">
+<div style="width:264px;flex:none;display:flex;flex-direction:column;gap:2px;padding:8px;background:var(--glass-strong);backdrop-filter:blur(32px) saturate(180%);-webkit-backdrop-filter:blur(32px) saturate(180%);border-right:1px solid var(--glass-stroke-outer)">
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.NavItem" icon="images" label="All photos" count="24 680" active="{{ true }}" hint-size="100%,36px"></x-import>
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.NavItem" icon="star" label="Favourites" count="318" hint-size="100%,36px"></x-import>
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.NavItem" icon="folder" label="Albums" count="24" hint-size="100%,36px"></x-import>
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.NavItem" icon="users" label="People" count="12" hint-size="100%,36px"></x-import>
+<div style="font:var(--type-overline);letter-spacing:.09em;text-transform:uppercase;color:var(--text-faint);padding:14px 8px 4px">Sources</div>
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.NavItem" icon="cloud" label="OneDrive" count="12 480" hint-size="100%,36px"></x-import>
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.NavItem" icon="hard-drive" label="Google Drive" count="3 906" hint-size="100%,36px"></x-import>
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.NavItem" icon="smartphone" label="This device" count="8 214" hint-size="100%,36px"></x-import>
+<div style="flex:1"></div>
+<div style="padding:12px 8px 6px;border-top:1px solid var(--stroke-hairline)">
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.StorageMeter" label="OneDrive" total="{{ 1024 }}" segments="{{ storage }}" hint-size="100%,80px"></x-import>
+</div>
+</div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column">
+<div style="flex:none;display:flex;align-items:center;gap:8px;min-height:56px;padding:8px 16px;background:var(--glass-strong);backdrop-filter:blur(32px) saturate(180%);-webkit-backdrop-filter:blur(32px) saturate(180%);border-bottom:1px solid var(--glass-stroke-outer)">
+<span style="font:var(--type-title-sm);letter-spacing:-.015em">{{ title }}</span>
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.Badge" tone="neutral" hint-size="60px,20px">24 680</x-import>
+<div style="flex:1"></div>
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.SearchField" shortcut="Ctrl K" style="width:300px" hint-size="300px,36px"></x-import>
+<span style="width:1px;height:20px;background:var(--stroke);margin:0 6px"></span>
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.IconButton" icon="upload" label="Import photos" hint-size="34px,34px"></x-import>
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.Button" variant="primary" icon="cloud-upload" hint-size="150px,34px">Back up now</x-import>
+</div>
+<div class="lm-scroll" style="flex:1;padding:8px 32px 32px">
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:8px 0">
+<span style="font:var(--type-title-sm);letter-spacing:-.015em">July 2026</span>
+<span style="font:var(--type-caption);color:var(--text-muted)">{{ countLabel }}</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:8px">
+<sc-for list="{{ photos }}" as="p" hint-placeholder-count="18">
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.PhotoTile" src="{{ p.src }}" alt="{{ p.alt }}" selectable="{{ true }}" meta="{{ p.date }}" hint-size="100%,156px"></x-import>
+</sc-for>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900},&quot;title&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;All photos&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;photoCount&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:18,&quot;min&quot;:6,&quot;max&quot;:60,&quot;step&quot;:6,&quot;tsType&quot;:&quot;number&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const n = this.props.photoCount ?? 18;
+    const photos = Array.from({ length: n }, (_, i) => ({
+      src: 'https://picsum.photos/seed/lumina-' + (i + 1) + '/900/900',
+      alt: 'Photo ' + (i + 1),
+      date: ((i % 27) + 1) + ' July 2026'
+    }));
+    return {
+      title: this.props.title ?? 'All photos',
+      photos,
+      countLabel: n + ' photos · Lisbon, Portugal',
+      storage: [
+        { label: 'Photos', value: 412, color: 'var(--provider-onedrive)' },
+        { label: 'Videos', value: 180, color: 'var(--azure-300)' },
+        { label: 'Other', value: 64, color: 'var(--gray-300)' }
+      ]
+    };
+  }
+}
+
+</script>
+</body>
+</html>

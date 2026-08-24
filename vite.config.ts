@@ -1,0 +1,52 @@
+/// <reference types="vitest/config" />
+import { fileURLToPath, URL } from 'node:url';
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+
+// One build output serves both channels: `tauri build` embeds this dist/ into the
+// native shell, and the same dist/ is deployed as-is for the standalone PWA channel
+// (AC17-AC20). See tech-plan.md "Build targets" for why a single `vite build` covers both.
+//
+// Tauri requires a fixed dev-server port and a build target that doesn't clobber the
+// dist/ Tauri expects — see src-tauri/tauri.conf.json's build.devUrl/frontendDist.
+export default defineConfig({
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      // AC22 (tech-plan.md A10): the default ('auto' → plain `<script src>`) made registerSW.js a
+      // synchronous parser-blocking request (~303ms of Lighthouse's ~600ms render-blocking
+      // estimate). 'script-defer' emits the same registration script with a defer attribute;
+      // behaviourally identical otherwise (window.addEventListener('load', …) still guards the
+      // actual register() call inside it).
+      injectRegister: 'script-defer',
+      manifest: false, // public/manifest.json is hand-authored (icons are a blocked open question — see deferred.md)
+      workbox: {
+        // App-shell caching covers JS/CSS/HTML plus the vendored icon/font assets (Bagnik F3) —
+        // photo bytes are still never cached, they come from the user's own filesystem/
+        // MediaStore/Photos/File System Access handle, not a network origin.
+        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+      },
+    }),
+  ],
+  resolve: {
+    alias: {
+      // Bagnik F7: `.pathname` on a file:// URL yields a leading-slash Windows path
+      // ("/D:/Repo/flux-gallery/design-system") that also mis-encodes spaces/non-ASCII
+      // characters (%20 etc never gets decoded back). fileURLToPath() is the correct,
+      // platform-safe way to turn an import.meta.url into a filesystem path.
+      'design-system': fileURLToPath(new URL('./design-system', import.meta.url)),
+    },
+  },
+  server: {
+    // Tauri's devUrl (src-tauri/tauri.conf.json) points at this fixed port.
+    strictPort: true,
+    port: 5173,
+  },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./vitest.setup.ts'],
+    css: true,
+  },
+});

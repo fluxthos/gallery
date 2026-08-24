@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<!-- @template name="Gallery mobile screen" description="Lumina phone library: glass header, search, segmented scope, dense photo grid and floating tab bar" -->
+<helmet><script src="./ds-base.js"></script><style>html,body{margin:0;height:100%}</style></helmet>
+<div style="height:100vh;display:flex;flex-direction:column;overflow:hidden;position:relative;font-family:var(--font-sans);color:var(--text-primary);background:var(--bg-canvas);background-image:var(--bg-mesh);-webkit-font-smoothing:antialiased">
+<div style="flex:none;height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font:var(--type-label-sm)">
+<span>9:41</span>
+<span style="display:flex;gap:5px;align-items:center">
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.Icon" name="signal" size="{{ 13 }}" hint-size="13px,13px"></x-import>
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.Icon" name="wifi" size="{{ 13 }}" hint-size="13px,13px"></x-import>
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.Icon" name="battery-full" size="{{ 15 }}" hint-size="15px,15px"></x-import>
+</span>
+</div>
+<div style="flex:none;display:flex;flex-direction:column;gap:10px;padding:6px 14px 12px;background:var(--glass-strong);backdrop-filter:blur(32px) saturate(180%);-webkit-backdrop-filter:blur(32px) saturate(180%);border-bottom:1px solid var(--glass-stroke-outer);z-index:4">
+<div style="display:flex;align-items:center;gap:8px">
+<span style="font:var(--type-title-md);letter-spacing:-.015em">{{ title }}</span>
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.Badge" tone="neutral" hint-size="52px,20px">{{ count }}</x-import>
+<span style="flex:1"></span>
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.IconButton" icon="cloud-upload" label="Back up now" size="lg" hint-size="44px,44px"></x-import>
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.IconButton" icon="more-horizontal" label="More" size="lg" hint-size="44px,44px"></x-import>
+</div>
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.SearchField" placeholder="Search photos, people, places" hint-size="100%,40px"></x-import>
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.SegmentedControl" items="{{ scopes }}" value="all" style="align-self:flex-start" hint-size="230px,32px"></x-import>
+</div>
+<div class="lm-scroll" style="flex:1;min-height:0;padding:12px 14px 104px">
+<div style="font:var(--type-label-sm);color:var(--text-muted);margin:2px 0 8px">July 2026</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:3px">
+<sc-for list="{{ photos }}" as="p" hint-placeholder-count="18">
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.PhotoTile" src="{{ p.src }}" alt="{{ p.alt }}" selectable="{{ true }}" hint-size="100%,104px"></x-import>
+</sc-for>
+</div>
+</div>
+<div style="position:absolute;left:12px;right:12px;bottom:14px;z-index:6">
+<x-import component-from-global-scope="LuminaDesignSystem_f3b91c.TabBar" items="{{ tabs }}" value="photos" hint-size="100%,64px"></x-import>
+</div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844},&quot;title&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;Photos&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;photoCount&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:24,&quot;min&quot;:9,&quot;max&quot;:60,&quot;step&quot;:3,&quot;tsType&quot;:&quot;number&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    const n = this.props.photoCount ?? 24;
+    return {
+      title: this.props.title ?? 'Photos',
+      count: String(n),
+      photos: Array.from({ length: n }, (_, i) => ({
+        src: 'https://picsum.photos/seed/lumina-m' + (i + 1) + '/600/600',
+        alt: 'Photo ' + (i + 1)
+      })),
+      scopes: [
+        { value: 'all', label: 'All photos' },
+        { value: 'fav', label: 'Favourites' },
+        { value: 'cloud', label: 'Cloud' }
+      ],
+      tabs: [
+        { value: 'photos', label: 'Photos', icon: 'images' },
+        { value: 'albums', label: 'Albums', icon: 'folder' },
+        { value: 'search', label: 'Search', icon: 'search' },
+        { value: 'sources', label: 'Sources', icon: 'cloud' }
+      ]
+    };
+  }
+}
+
+</script>
+</body>
+</html>

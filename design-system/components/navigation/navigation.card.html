@@ -1,0 +1,33 @@
+<!-- @dsCard group="Components" viewport="700x340" name="Navigation" subtitle="NavItem rows, the collapsed rail, Toolbar and mobile TabBar" -->
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Navigation</title>
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>html,body{margin:0}body{width:700px;min-height:340px;box-sizing:border-box;padding:16px;background:var(--bg-canvas);background-image:var(--bg-mesh);font-family:var(--font-sans);color:var(--text-primary);-webkit-font-smoothing:antialiased}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.col{display:flex;flex-direction:column;gap:10px}.lbl{font:var(--type-overline);letter-spacing:var(--tracking-caps);text-transform:uppercase;color:var(--text-faint)}</style></head><body><div id="root"></div>
+<script type="text/babel">
+const { NavItem, Toolbar, TabBar, IconButton, SearchField, SegmentedControl, Badge } = window.LuminaDesignSystem_f3b91c;
+const { useState } = React;
+function Demo(){const [tab,setTab]=useState("photos");const [d,setD]=useState("m");
+return(<div className="col" style={{gap:14}}>
+<Toolbar flush style={{borderRadius:"var(--radius-panel)"}}>
+<Toolbar.Group><IconButton icon="panel-left" label="Toggle sidebar" /><IconButton icon="chevron-left" label="Back" /></Toolbar.Group>
+<span className="lm-toolbar__title">All photos</span><Badge tone="neutral">24 680</Badge>
+<Toolbar.Spacer />
+<SearchField style={{width:220}} shortcut="Ctrl K" /><Toolbar.Divider />
+<SegmentedControl iconOnly value={d} onChange={setD} items={[{value:"s",label:"Small",icon:"grid-3x3"},{value:"m",label:"Medium",icon:"grid-2x2"}]} />
+<IconButton icon="upload" label="Import" /></Toolbar>
+<div className="row" style={{gap:16,alignItems:"flex-start"}}>
+<div className="col" style={{gap:2,width:230,background:"var(--surface-1)",border:"1px solid var(--stroke-hairline)",borderRadius:"var(--radius-panel)",padding:8}}>
+<NavItem icon="images" label="All photos" count="24 680" active /><NavItem icon="star" label="Favourites" count={318} /><NavItem icon="users" label="People" count={12} />
+<div className="lbl" style={{padding:"10px 8px 4px"}}>Sources</div>
+<NavItem icon="cloud" label="OneDrive" count="12 480" /><NavItem icon="folder" label="2026" indent /><NavItem icon="hard-drive" label="Google Drive" count="3 906" /></div>
+<div className="col" style={{gap:2,width:56,background:"var(--surface-1)",border:"1px solid var(--stroke-hairline)",borderRadius:"var(--radius-panel)",padding:8,alignItems:"center"}}>
+<NavItem icon="images" label="All photos" collapsed active /><NavItem icon="star" label="Favourites" collapsed /><NavItem icon="users" label="People" collapsed /><NavItem icon="cloud" label="Sources" collapsed /><NavItem icon="settings" label="Settings" collapsed /></div>
+<div style={{flex:1,borderRadius:"var(--radius-panel)",padding:16,background:"url(https://picsum.photos/seed/lumina-nav/900/400) center/cover"}}>
+<TabBar value={tab} onChange={setTab} items={[{value:"photos",label:"Photos",icon:"images"},{value:"albums",label:"Albums",icon:"folder"},{value:"search",label:"Search",icon:"search"},{value:"cloud",label:"Sources",icon:"cloud"}]} /></div>
+</div></div>);}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<Demo />);
+</script></body></html>

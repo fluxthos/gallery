@@ -1,0 +1,22 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Capabilities for the main window — read-only filesystem access via a user-picked folder (desktop channel) plus the shared SQLite metadata cache (A4). No write/delete permissions: this feature never modifies or removes the user's photos.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "fs:default",
+    "fs:allow-read-dir",
+    "fs:allow-read-file",
+    "fs:allow-exists",
+    "fs:allow-stat",
+    "fs:scope-app-recursive",
+    "dialog:default",
+    "dialog:allow-open",
+    "sql:default",
+    "sql:allow-load",
+    "sql:allow-execute",
+    "sql:allow-select",
+    "sql:allow-close"
+  ]
+}

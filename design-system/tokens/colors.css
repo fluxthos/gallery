@@ -1,0 +1,133 @@
+:root{
+  /* ---------- base: cool neutrals ---------- */
+  --gray-0:#FFFFFF;
+  --gray-25:#FAFBFC;
+  --gray-50:#F4F6F8;
+  --gray-100:#E9ECF0;
+  --gray-200:#D8DDE4;
+  --gray-300:#BFC7D1;
+  --gray-400:#9AA4B2;
+  --gray-500:#6E7885;
+  --gray-600:#4D5663;
+  --gray-700:#343C48;
+  --gray-800:#212832;
+  --gray-900:#12171E;
+  --gray-950:#0A0E13;
+
+  /* ---------- base: azure accent ---------- */
+  --azure-50:#EDF3FF;
+  --azure-100:#D9E5FF;
+  --azure-200:#B4CBFF;
+  --azure-300:#83A8FE;
+  --azure-400:#4F83F8;
+  --azure-500:#1F62F0;
+  --azure-600:#154FD1;
+  --azure-700:#123FA6;
+
+  /* ---------- base: semantics ---------- */
+  --mint-100:#D8F5EA;
+  --mint-500:#12A87B;
+  --mint-600:#0C8763;
+  --amber-100:#FDEED2;
+  --amber-500:#E39413;
+  --amber-600:#B9740B;
+  --rose-100:#FEE1E2;
+  --rose-500:#E14548;
+  --rose-600:#BE2E31;
+  --violet-500:#7B5BF2;
+
+  /* ---------- base: cloud provider marks (data colours only) ---------- */
+  --provider-onedrive:#0364B8;
+  --provider-gdrive:#1BA261;
+  --provider-dropbox:#0061FF;
+  --provider-icloud:#5B6470;
+  --provider-device:#12A87B;
+
+  /* ---------- semantic: canvas + surfaces ---------- */
+  --bg-canvas:var(--gray-50);
+  --bg-mesh:radial-gradient(1100px 620px at 12% -8%,rgba(31,98,240,.10),transparent 62%),radial-gradient(880px 560px at 92% 8%,rgba(18,168,123,.09),transparent 60%),radial-gradient(700px 520px at 60% 108%,rgba(123,91,242,.08),transparent 62%);
+  --surface-1:var(--gray-0);
+  --surface-2:var(--gray-25);
+  --surface-sunken:#EDF0F4;
+  --surface-media:var(--gray-900);
+  --surface-hover:rgba(18,23,30,.045);
+  --surface-press:rgba(18,23,30,.08);
+  --surface-selected:var(--azure-50);
+
+  /* ---------- semantic: glass ---------- */
+  --glass-strong:rgba(255,255,255,.78);
+  --glass:rgba(255,255,255,.62);
+  --glass-soft:rgba(255,255,255,.44);
+  --glass-dim:rgba(18,23,30,.42);
+  --glass-stroke:rgba(255,255,255,.62);
+  --glass-stroke-outer:rgba(18,23,30,.08);
+
+  /* ---------- semantic: text ---------- */
+  --text-primary:var(--gray-900);
+  --text-secondary:var(--gray-600);
+  --text-muted:var(--gray-500);
+  --text-faint:var(--gray-400);
+  --text-inverse:var(--gray-0);
+  --text-accent:var(--azure-600);
+  --text-on-media:rgba(255,255,255,.94);
+  --text-on-media-muted:rgba(255,255,255,.66);
+
+  /* ---------- semantic: strokes ---------- */
+  --stroke-hairline:rgba(18,23,30,.08);
+  --stroke:rgba(18,23,30,.12);
+  --stroke-strong:rgba(18,23,30,.20);
+  --stroke-on-media:rgba(255,255,255,.22);
+
+  /* ---------- semantic: accent + status ---------- */
+  --accent:var(--azure-500);
+  --accent-hover:var(--azure-600);
+  --accent-press:var(--azure-700);
+  --accent-soft:var(--azure-50);
+  --accent-soft-hover:var(--azure-100);
+  --accent-contrast:var(--gray-0);
+  --accent-ring:rgba(31,98,240,.28);
+  --success:var(--mint-500);
+  --success-soft:var(--mint-100);
+  --warning:var(--amber-500);
+  --warning-soft:var(--amber-100);
+  --danger:var(--rose-500);
+  --danger-hover:var(--rose-600);
+  --danger-soft:var(--rose-100);
+}
+
+/* Dark scope — the photo viewer, editor and any full-bleed media context. */
+[data-theme="dark"]{
+  --bg-canvas:#0F1319;
+  --bg-mesh:radial-gradient(1100px 620px at 10% -10%,rgba(79,131,248,.16),transparent 62%),radial-gradient(880px 560px at 94% 6%,rgba(18,168,123,.12),transparent 60%);
+  --surface-1:#171C24;
+  --surface-2:#1D232C;
+  --surface-sunken:#10141A;
+  --surface-media:#07090C;
+  --surface-hover:rgba(255,255,255,.06);
+  --surface-press:rgba(255,255,255,.11);
+  --surface-selected:rgba(79,131,248,.18);
+  --glass-strong:rgba(28,34,43,.80);
+  --glass:rgba(28,34,43,.62);
+  --glass-soft:rgba(28,34,43,.42);
+  --glass-dim:rgba(6,8,11,.56);
+  --glass-stroke:rgba(255,255,255,.14);
+  --glass-stroke-outer:rgba(0,0,0,.44);
+  --text-primary:#F2F5F8;
+  --text-secondary:#B7C0CC;
+  --text-muted:#8B95A3;
+  --text-faint:#6B7480;
+  --text-inverse:var(--gray-900);
+  --text-accent:var(--azure-300);
+  --stroke-hairline:rgba(255,255,255,.09);
+  --stroke:rgba(255,255,255,.14);
+  --stroke-strong:rgba(255,255,255,.24);
+  --accent:var(--azure-400);
+  --accent-hover:#6D99FA;
+  --accent-press:var(--azure-500);
+  --accent-soft:rgba(79,131,248,.16);
+  --accent-soft-hover:rgba(79,131,248,.24);
+  --accent-ring:rgba(79,131,248,.36);
+  --success-soft:rgba(18,168,123,.18);
+  --warning-soft:rgba(227,148,19,.18);
+  --danger-soft:rgba(225,69,72,.18);
+}

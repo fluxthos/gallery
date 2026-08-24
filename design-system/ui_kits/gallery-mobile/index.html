@@ -1,0 +1,65 @@
+<!-- @dsCard group="Gallery (Mobile)" viewport="1320x900" name="Mobile & folded" subtitle="Adaptive gallery at 390px, 320px folded and 760px tablet — all live" -->
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Lumina — Mobile gallery</title>
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<script src="../gallery-desktop/data.js"></script>
+<script type="text/babel" src="MobileApp.jsx"></script>
+<script type="text/babel" src="MobileViewer.jsx"></script>
+<style>
+html,body{margin:0}
+body{width:1320px;min-height:900px;box-sizing:border-box;padding:32px;font-family:var(--font-sans);color:var(--text-primary);background:var(--bg-canvas);background-image:var(--bg-mesh);-webkit-font-smoothing:antialiased}
+.stage{display:flex;gap:32px;align-items:flex-start;justify-content:center}
+</style></head><body><div id="root"></div>
+<script type="text/babel">
+const { TabBar } = window.LuminaDesignSystem_f3b91c;
+const { useState } = React;
+const { PHOTOS, ALBUMS } = window.LM_DATA;
+
+function MobileApp({ width, narrow, label, height }){
+  const [tab,setTab]=useState('photos');
+  const [openId,setOpenId]=useState(null);
+  const [selection,setSelection]=useState({});
+  const [query,setQuery]=useState('');
+  const [scope,setScope]=useState('all');
+
+  let photos = scope==='fav' ? PHOTOS.filter(p=>p.favorite) : scope==='cloud' ? PHOTOS.filter(p=>p.source!=='device') : PHOTOS;
+  if(query) photos = photos.filter(p=>(p.place+' '+p.date).toLowerCase().includes(query.toLowerCase()));
+  const open = openId!=null ? PHOTOS.find(p=>p.id===openId) : null;
+  const step=d=>{const i=PHOTOS.findIndex(p=>p.id===openId);setOpenId(PHOTOS[(i+d+PHOTOS.length)%PHOTOS.length].id);};
+  const toggleSel=id=>setSelection(s=>{const n={...s};if(n[id])delete n[id];else n[id]=true;return n;});
+
+  return (
+    <Device width={width} height={height} label={label}>
+      <StatusBar />
+      {tab==='photos' ? <MobileLibrary photos={photos} narrow={narrow} selection={selection} onSelect={toggleSel}
+        onOpen={setOpenId} query={query} onQuery={setQuery} scope={scope} onScope={setScope} /> : null}
+      {tab==='albums' ? <MobileAlbums albums={ALBUMS} narrow={narrow} /> : null}
+      {tab==='cloud' ? <MobileSources narrow={narrow} /> : null}
+
+      <div style={{position:'absolute',left:12,right:12,bottom:12,zIndex:5}}>
+        <TabBar value={tab} onChange={setTab} iconOnly={narrow} items={[
+          {value:'photos',label:'Photos',icon:'images'},
+          {value:'albums',label:'Albums',icon:'folder'},
+          {value:'search',label:'Search',icon:'search'},
+          {value:'cloud',label:'Sources',icon:'cloud'}]} />
+      </div>
+
+      {open ? <MobileViewer photo={open} narrow={narrow} onClose={()=>setOpenId(null)} onStep={step} /> : null}
+    </Device>
+  );
+}
+
+function Demo(){
+  return (
+    <div className="stage">
+      <MobileApp width={320} height={740} narrow label="Galaxy Z Fold · folded 320px" />
+      <MobileApp width={390} height={800} label="Phone · 390px" />
+      <MobileApp width={520} height={800} label="Tablet / unfolded · 520px" />
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<Demo />);
+</script></body></html>

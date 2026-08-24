@@ -1,0 +1,28 @@
+:root{
+  --space-0:0px;--space-05:2px;--space-1:4px;--space-15:6px;--space-2:8px;--space-3:12px;
+  --space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-10:40px;
+  --space-12:48px;--space-16:64px;--space-20:80px;
+
+  /* layout rails */
+  --gutter-mobile:16px;
+  --gutter-tablet:24px;
+  --gutter-desktop:32px;
+  --grid-gap-tight:3px;   /* photo mosaic */
+  --grid-gap:8px;         /* photo grid default */
+  --grid-gap-loose:16px;  /* album cards */
+  --sidebar-w:264px;
+  --sidebar-w-collapsed:64px;
+  --inspector-w:320px;
+  --titlebar-h:48px;
+  --toolbar-h:56px;
+  --tabbar-h:64px;
+  --hit-min:44px;
+  --content-max:1440px;
+
+  /* breakpoints (reference values; use in media queries literally) */
+  --bp-fold:320px; /* @kind other */
+  --bp-mobile:480px; /* @kind other */
+  --bp-tablet:768px; /* @kind other */
+  --bp-desktop:1120px; /* @kind other */
+  --bp-wide:1440px; /* @kind other */
+}

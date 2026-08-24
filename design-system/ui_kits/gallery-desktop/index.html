@@ -1,0 +1,99 @@
+<!-- @dsCard group="Gallery (Desktop)" viewport="1440x900" name="Desktop app" subtitle="Library, viewer, editor and cloud sources — click through the whole app" -->
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Lumina — Desktop gallery</title>
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<script src="data.js"></script>
+<script type="text/babel" src="Sidebar.jsx"></script>
+<script type="text/babel" src="LibraryScreen.jsx"></script>
+<script type="text/babel" src="ViewerScreen.jsx"></script>
+<script type="text/babel" src="EditorScreen.jsx"></script>
+<script type="text/babel" src="SourcesScreen.jsx"></script>
+<style>
+html,body{margin:0;height:100%}
+body{width:1440px;height:900px;overflow:hidden;font-family:var(--font-sans);color:var(--text-primary);background:var(--bg-canvas);background-image:var(--bg-mesh);-webkit-font-smoothing:antialiased}
+#app{position:relative;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.titlebar{height:var(--titlebar-h);flex:none;display:flex;align-items:center;gap:12px;padding:0 8px 0 16px;border-bottom:1px solid var(--stroke-hairline);background:var(--glass-strong);backdrop-filter:blur(var(--blur-lg)) saturate(180%);-webkit-backdrop-filter:blur(var(--blur-lg)) saturate(180%);z-index:30}
+.wordmark{font:200 19px/1 var(--font-sans);letter-spacing:-.03em}
+.wctl{display:flex;gap:2px;margin-left:auto}
+.body{flex:1;min-height:0;display:flex;position:relative}
+</style></head><body><div id="root"></div>
+<script type="text/babel">
+const { IconButton, Toast, Button, Icon } = window.LuminaDesignSystem_f3b91c;
+const { useState } = React;
+const { PHOTOS, ALBUMS, MONTHS } = window.LM_DATA;
+
+function App(){
+  const [route,setRoute]=useState('library');
+  const [collapsed,setCollapsed]=useState(false);
+  const [openId,setOpenId]=useState(null);
+  const [editing,setEditing]=useState(false);
+  const [info,setInfo]=useState(true);
+  const [selection,setSelection]=useState({});
+  const [query,setQuery]=useState('');
+  const [density,setDensity]=useState('m');
+  const [toast,setToast]=useState(null);
+
+  const fav = route==='favourites';
+  let photos = fav ? PHOTOS.filter(p=>p.favorite) : PHOTOS;
+  if(query) photos = photos.filter(p=>(p.place+' '+p.date).toLowerCase().includes(query.toLowerCase()));
+  const open = openId!=null ? PHOTOS.find(p=>p.id===openId) : null;
+
+  const step=(d,id)=>{
+    if(id){setOpenId(id);return;}
+    const i=PHOTOS.findIndex(p=>p.id===openId);
+    const n=(i+d+PHOTOS.length)%PHOTOS.length;
+    setOpenId(PHOTOS[n].id);
+  };
+  const toggleSel=id=>setSelection(s=>{const n={...s};if(n[id])delete n[id];else n[id]=true;return n;});
+  const fire=(t)=>{setToast(t);setTimeout(()=>setToast(null),4200);};
+
+  return (
+    <div id="app">
+      <div className="titlebar">
+        <span className="wordmark">Lumina</span>
+        <span style={{width:1,height:18,background:'var(--stroke)'}} />
+        <span style={{font:'var(--type-label-sm)',color:'var(--text-muted)'}}>
+          {route==='sources'?'Sources':route==='albums'?'Albums':route==='favourites'?'Favourites':'Library'}
+        </span>
+        <span className="wctl">
+          <IconButton icon="minus" label="Minimise" size="sm" />
+          <IconButton icon="square" label="Maximise" size="sm" />
+          <IconButton icon="x" label="Close" size="sm" />
+        </span>
+      </div>
+
+      <div className="body">
+        <Sidebar route={route} onRoute={r=>{setRoute(r);setSelection({});}} collapsed={collapsed} photoCount={PHOTOS.length} />
+        {route==='sources'
+          ? <SourcesScreen onToggleSidebar={()=>setCollapsed(!collapsed)}
+              onConnect={()=>fire({tone:'info',title:'Connecting iCloud Photos',description:'A browser window will open to sign in'})} />
+          : route==='albums'
+            ? <AlbumsScreen albums={ALBUMS} onToggleSidebar={()=>setCollapsed(!collapsed)} onOpenAlbum={()=>setRoute('library')} />
+            : <LibraryScreen photos={photos} months={MONTHS} title={fav?'Favourites':'All photos'}
+                onOpen={setOpenId} onToggleSidebar={()=>setCollapsed(!collapsed)}
+                selection={selection} onSelect={toggleSel} onClearSelection={()=>setSelection({})}
+                query={query} onQuery={setQuery} density={density} onDensity={setDensity} />}
+
+        {open && !editing ? (
+          <ViewerScreen photo={open} photos={PHOTOS} info={info} onToggleInfo={()=>setInfo(!info)}
+            onClose={()=>setOpenId(null)} onEdit={()=>setEditing(true)} onStep={step} />
+        ) : null}
+        {open && editing ? (
+          <EditorScreen photo={open} onClose={()=>setEditing(false)}
+            onDone={()=>{setEditing(false);fire({tone:'success',title:'Copy saved to All photos',description:'Original kept · OneDrive'});}} />
+        ) : null}
+      </div>
+
+      {toast ? (
+        <div style={{position:'absolute',left:'50%',bottom:24,transform:'translateX(-50%)',zIndex:40,minWidth:340}}>
+          <Toast tone={toast.tone} title={toast.title} description={toast.description} onDismiss={()=>setToast(null)} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script></body></html>
