@@ -23,10 +23,14 @@ Everything here — name, colour, type, component inventory — was therefore au
 is a **proposal open to revision**, not a recreation. If a Figma file, repo or existing app build exists,
 attach it and this system should be re-derived from it.
 
+One exception since: the `editorial` theme's layout/type/motion language was adapted from a public
+photography-gallery site (luminagaleria.com) — observed design facts only, no assets or copy reused.
+
 ### Substitutions to review
 | Item | What was used | Why |
 |---|---|---|
-| Typeface | **Manrope** (UI + display) and **JetBrains Mono** (metadata), from Google Fonts CDN | No font binaries supplied. Manrope was chosen for its low-contrast geometric shapes and usable 200/300 weights, which suit glass UI. Swap `tokens/fonts.css` for local `@font-face` rules when licensed files exist. |
+| Typeface | **Manrope** (UI + display) and **JetBrains Mono** (metadata), self-hosted from `public/fonts/` | No font binaries supplied. Manrope was chosen for its low-contrast geometric shapes and usable 200/300 weights, which suit glass UI. All webfonts are vendored from `@fontsource(-variable)` npm packages into `public/fonts/` by `npm run vendor-assets` (`scripts/vendor-assets.mjs`) — self-hosting replaced the original Google Fonts CDN import so an installed PWA renders correctly offline. To add or swap a face: extend `FONT_FILES` in that script, run `npm run vendor-assets`, then add the `@font-face` rules and family token in `tokens/fonts.css`. |
+| Serif display | **Fraunces**, variable weight + true italic cut, exposed as `--font-serif` | Added with the `editorial` theme for its curatorial register (see THEMES). Latin and latin-ext subsets only upstream — Cyrillic serif copy falls through to Georgia inside `--font-serif`. Reversible like every substitution here: one family token plus four `@font-face` rules. |
 | Icons | **Lucide** 0.469.0 static SVGs from CDN, masked to `currentColor` | No icon set supplied. 2px stroke, 24px grid — matches the light chrome. |
 | Logo | **None drawn.** The brand name is set in type wherever a mark would go | No logo was supplied and a mark must not be invented. See `guidelines/wordmark.card.html`. |
 | Photography | picsum.photos seeded placeholders | No product imagery supplied. |
@@ -142,6 +146,42 @@ photo gets a scrim (`--scrim-top/-bottom/-flat`); a control on a photo gets dim 
 
 ---
 
+## THEMES
+
+`data-theme` is a space-separated token list matched with CSS `~=` attribute selectors, so values
+compose. Tokens change value across themes; components never do.
+
+- **default** — the light glass/Mica language described throughout this document.
+- **dark** — the immersive media surface: set on the Viewer/Editor's own wrapper div, never on the
+  app shell, so full-bleed photography always sits on a near-black canvas.
+- **editorial** — a museum-editorial alternative to the default theme (adapted from
+  luminagaleria.com; see Sources used). User-selectable: set `data-theme="editorial"` on any
+  ancestor element — the app shell root once a Settings/Appearance picker exists.
+
+### Editorial
+
+Pure token substitution across six token files — no component code changes; every existing primitive
+inherits the register automatically:
+
+| Register | What switches |
+|---|---|
+| Flat surfaces | `--glass-*` collapse to opaque surface values and `--blur-*` zero out — every glass pane renders as flat paper; the whole shadow ladder resolves to a real zero shadow (`0 0 0 transparent`) |
+| Ink hairlines | Strokes move from white/blue-grey glass-calibrated tints to ink-based `rgba(20,20,19,…)` values so 1px dividers stay visible on the white canvas (`--stroke-hairline`, `--stroke`, `--stroke-strong`, `--glass-stroke*`) |
+| Sharp corners | Radii step down to a uniform ~4px scale (tiles, panels, sheets, buttons, inputs, badges); `--radius-pill` is deliberately untouched |
+| Serif accents | Manrope stays the UI face; curatorial moments opt in per element via the unscoped `--type-display-editorial` and italic `--type-title-editorial` shorthands (set in Fraunces) |
+
+Composition with dark: the two values live on different elements — editorial on an ancestor, dark on
+the nested Viewer/Editor div. Descendant blocks (`[data-theme~="editorial"] [data-theme~="dark"]`)
+reassert only the tokens dark's own scope also defines — flat glass and zeroed shadows, in
+dark-appropriate neutrals. Editorial's canvas colour deliberately does **not** follow into the
+viewer: the near-black backdrop behind a photo is the point, and stays.
+
+Specimens: `guidelines/color-editorial.card.html` (swatches + ink hairline ladder),
+`guidelines/type-editorial.card.html` (Fraunces set against photography) and
+`guidelines/theme-editorial.card.html` (side-by-side defaults, plus a dark+editorial stacking demo).
+
+---
+
 ## ICONOGRAPHY
 
 - **Set:** [Lucide](https://lucide.dev) 0.469.0, 2px stroke, 24px grid, rounded caps — pulled from the
@@ -169,18 +209,36 @@ photo gets a scrim (`--scrim-top/-bottom/-flat`); a control on a photo gets dim 
 
 ## Components
 
-21 primitives, grouped by concern. Each directory has a `@dsCard` HTML showing its states, and each
-component has a `.d.ts` props contract and a `.prompt.md` usage note.
+23 primitives and one hook, grouped by concern. Each directory has a `@dsCard` HTML showing its
+states, and each component has a `.d.ts` props contract and a `.prompt.md` usage note.
 
-**core/** — `Icon`, `Button`, `IconButton`, `GlassPanel`, `Badge`
+**core/** — `Icon`, `Button`, `IconButton`, `GlassPanel`, `Badge` (a boolean `pulse` prop adds a
+live/open status halo to any variant — pair with `variant="dot"` + `tone="success"` for the
+live-status read), `SpecSheet`
 **forms/** — `Input`, `SearchField`, `Select`, `Checkbox`, `Switch`, `SegmentedControl`, `Slider`
-**media/** — `PhotoTile`, `AlbumCard`
+**media/** — `PhotoTile`, `AlbumCard`, `WallGrid`
 **cloud/** — `CloudSourceRow`, `StorageMeter`
 **navigation/** — `NavItem`, `Toolbar` (+ `Toolbar.Group`/`.Spacer`/`.Divider`), `TabBar`
 **feedback/** — `Toast`, `ProgressBar`
 
 Styling lives in `components/ui.css` as `.lm-*` classes built only from tokens; components carry no
-CSS-in-JS and no dependencies beyond React.
+CSS-in-JS and no dependencies beyond React. Consumers import from the hand-written `design-system/index.js`
+/ `index.d.ts` barrel, not from component internals.
+
+### Editorial-theme additions
+
+Three members arrived with the `[data-theme~="editorial"]` theme (see THEMES below):
+
+- **`SpecSheet`** (core/) — museum-wall-label metadata: vertical label/value rows separated by
+  full-width hairline rules, no background, no shadow. Takes `rows: [{label, value}]` plus an
+  optional uppercase `title` eyebrow.
+- **`WallGrid`** (media/) — layout wrapper that staggers children into progressively offset columns
+  (`columns`, default 3; `stagger`, default 32px). Children render unmodified — it is layout only,
+  deliberately not row-aligned.
+- **`useRevealOnScroll`** (core/, hook) — returns `[ref, revealed]`; attach the ref and toggle the
+  `.lm-reveal` utility class for a ghost→solid entrance timed by the `--reveal-*` motion tokens.
+  Short-circuits to instantly-revealed under `prefers-reduced-motion`, or wherever
+  IntersectionObserver is unavailable, so content is never stranded invisible.
 
 ### Intentional additions
 Because no source defined an inventory, this set was authored from the product brief. Two entries are
@@ -208,16 +266,16 @@ via its sibling `ds-base.js`; consumers point the `base` line in that file at th
 | Path | What it is |
 |---|---|
 | `styles.css` | Global entry point — `@import` list only. Consumers link this one file. |
-| `tokens/fonts.css` | Manrope + JetBrains Mono (Google Fonts) and the two font-family tokens |
-| `tokens/colors.css` | Base ramps, semantic aliases, provider colours, `[data-theme="dark"]` scope |
-| `tokens/typography.css` | Sizes, weights, line heights, tracking, `--type-*` role shorthands |
+| `tokens/fonts.css` | Self-hosted `@font-face` rules (Manrope, JetBrains Mono, Fraunces) and the three family tokens (`--font-sans/-mono/-serif`) |
+| `tokens/colors.css` | Base ramps, semantic aliases, provider colours, `[data-theme~="dark"]` and `[data-theme~="editorial"]` scopes |
+| `tokens/typography.css` | Sizes, weights, line heights, tracking, `--type-*` role shorthands incl. the `--type-*-editorial` pair |
 | `tokens/spacing.css` | Spacing scale, layout rails, grid gaps, breakpoint reference values |
-| `tokens/radius.css` | Radii incl. `--radius-tile/-panel/-sheet` |
-| `tokens/effects.css` | Blur levels, shadow ladder, scrims, checkerboard |
-| `tokens/motion.css` | Durations, easings, transition bundles, reduced-motion overrides |
+| `tokens/radius.css` | Radii incl. `--radius-tile/-panel/-sheet`; base + `[data-theme~="editorial"]` sharp-corner override |
+| `tokens/effects.css` | Blur levels, shadow ladder, scrims, checkerboard; editorial blur/shadow flattening |
+| `tokens/motion.css` | Durations, easings, transition bundles, `--reveal-*`, reduced-motion overrides |
 | `components/ui.css` | The `.lm-*` class layer used by every component |
-| `components/<group>/` | The 21 primitives (`.jsx` + `.d.ts` + `.prompt.md` + one card HTML) |
-| `guidelines/*.card.html` | 21 foundation specimen cards (Colors, Type, Spacing, Effects, Brand) |
+| `components/<group>/` | The 23 primitives and the `useRevealOnScroll` hook (`.jsx`/`.js` + `.d.ts` + `.prompt.md`, one card HTML per directory) |
+| `guidelines/*.card.html` | 24 foundation specimen cards (Colors, Type, Spacing, Effects, Brand + three editorial-theme cards) |
 | `templates/gallery-library/` | Template — desktop library screen (editable starting file for consumers) |
 | `templates/gallery-mobile/` | Template — phone library screen with tab bar |
 | `templates/photo-editor/` | Template — dark editor with tool rail and adjustment sliders |

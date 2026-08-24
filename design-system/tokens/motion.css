@@ -13,6 +13,13 @@
   --t-hover:background-color var(--duration-fast) var(--ease-glass),color var(--duration-fast) var(--ease-glass),border-color var(--duration-fast) var(--ease-glass),box-shadow var(--duration-fast) var(--ease-glass);
   --t-transform:transform var(--duration-base) var(--ease-glass);
   --t-sheet:transform var(--duration-sheet) var(--ease-overshoot),opacity var(--duration-base) var(--ease-glass);
+
+  /* Scroll-triggered ghost→solid "approach" reveal (adapt-lumina-galeria-style). Consumed by
+     the .lm-reveal utility classes in components/ui.css and the useRevealOnScroll() hook.
+     Slower and gentler than interaction durations — ambient, not reactive. */
+  --reveal-duration:700ms; /* @kind other */
+  --reveal-ease:cubic-bezier(.2,.8,.2,1); /* @kind other */
+  --reveal-from-opacity:.08; /* @kind other */
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -22,5 +29,10 @@
     --duration-base:0ms; /* @kind other */
     --duration-slow:0ms; /* @kind other */
     --duration-sheet:0ms; /* @kind other */
+    /* Reveal resolves instantly at full value. --reveal-ease needs no override: with a 0ms
+       duration the curve never plays. useRevealOnScroll also short-circuits in JS via
+       matchMedia — this block is the CSS half of the same guarantee. */
+    --reveal-duration:0ms; /* @kind other */
+    --reveal-from-opacity:1; /* @kind other */
   }
 }

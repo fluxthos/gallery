@@ -63,6 +63,10 @@
 .lm-badge--onMedia{background:var(--glass-dim);color:var(--text-on-media);backdrop-filter:blur(var(--blur-sm));-webkit-backdrop-filter:blur(var(--blur-sm))}
 .lm-badge--count{min-width:20px;justify-content:center;padding:0 5px;background:var(--accent);color:var(--accent-contrast);border-radius:var(--radius-pill)}
 .lm-badge--dot{width:8px;height:8px;min-width:0;padding:0;border-radius:var(--radius-pill)}
+.lm-badge--pulse{animation:lm-pulse 2s var(--ease-glass) infinite}
+.lm-badge--dot.lm-badge--pulse{background:var(--success)}
+@keyframes lm-pulse{0%{box-shadow:0 0 0 0 rgba(18,168,123,.38)}70%,100%{box-shadow:0 0 0 var(--space-2) rgba(18,168,123,0)}}
+@media (prefers-reduced-motion:reduce){.lm-badge--pulse{animation:none}}
 
 /* ---------------- Field shell (Input, Select, Search) ---------------- */
 .lm-field{display:flex;flex-direction:column;gap:var(--space-15)}
@@ -227,6 +231,29 @@
 .lm-toast--danger .lm-toast__icon{background:var(--danger-soft);color:var(--danger-hover)}
 .lm-toast--info .lm-toast__icon{background:var(--accent-soft);color:var(--text-accent)}
 @keyframes lm-rise{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+
+/* ---------------- SpecSheet ----------------
+   Museum-wall-label metadata: hairline-divided label/value rows. No background, no shadow,
+   no radius — separation comes from the hairlines alone ("spec sheet, not card"). */
+.lm-spec-sheet{display:flex;flex-direction:column;margin:0;padding:0}
+.lm-spec-sheet__title{font:var(--type-overline);letter-spacing:var(--tracking-caps);text-transform:uppercase;color:var(--text-faint);padding-bottom:var(--space-2)}
+.lm-spec-sheet__row{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-3);padding:var(--space-2) 0;border-top:var(--border-hairline) solid var(--stroke-hairline)}
+.lm-spec-sheet__label{font:var(--type-label-sm);color:var(--text-muted);white-space:nowrap}
+.lm-spec-sheet__value{margin:0;font:var(--type-body-md);color:var(--text-primary);text-align:right;min-width:0;overflow-wrap:anywhere}
+
+/* ---------------- WallGrid ----------------
+   Curated "gallery wall": columns staggered progressively downward (asymmetric, never
+   row-aligned). Each __col carries --wall-offset from WallGrid.jsx; children flow unmodified
+   inside __item wrappers. */
+.lm-wall-grid{display:flex;align-items:flex-start;gap:var(--grid-gap-loose)}
+.lm-wall-grid__col{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--grid-gap-loose);transform:translateY(var(--wall-offset,0px))}
+.lm-wall-grid__item{min-width:0}
+
+/* ---------------- Reveal (useRevealOnScroll) ----------------
+   Ghost→solid scroll reveal for the editorial register. Timing/opacity come from the
+   --reveal-* tokens (motion.css), which also collapse to instant under reduced motion. */
+.lm-reveal{opacity:var(--reveal-from-opacity);transform:translateY(var(--space-3));transition:opacity var(--reveal-duration) var(--reveal-ease),transform var(--reveal-duration) var(--reveal-ease)}
+.lm-reveal.is-revealed{opacity:1;transform:none}
 
 /* ---------------- utilities used by kits ---------------- */
 .lm-scroll{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--stroke-strong) transparent}
