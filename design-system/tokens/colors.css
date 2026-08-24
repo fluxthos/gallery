@@ -95,8 +95,11 @@
   --danger-soft:var(--rose-100);
 }
 
-/* Dark scope — the photo viewer, editor and any full-bleed media context. */
-[data-theme="dark"]{
+/* Dark scope — the photo viewer, editor and any full-bleed media context.
+   ~= (token-list match) so "dark" can sit on a nested element under an ancestor carrying
+   another theme token — see the [data-theme~="editorial"] [data-theme~="dark"] block below.
+   For a single-token value, ~= matches exactly what = did: zero regression. */
+[data-theme~="dark"]{
   --bg-canvas:#0F1319;
   --bg-mesh:radial-gradient(1100px 620px at 10% -10%,rgba(79,131,248,.16),transparent 62%),radial-gradient(880px 560px at 94% 6%,rgba(18,168,123,.12),transparent 60%);
   --surface-1:#171C24;
@@ -130,4 +133,51 @@
   --success-soft:rgba(18,168,123,.18);
   --warning-soft:rgba(227,148,19,.18);
   --danger-soft:rgba(225,69,72,.18);
+}
+
+/* Editorial scope — museum-print register: pure-white canvas, near-black ink text, hairline
+   strokes, opaque flat surfaces (glass collapsed to surfaces — see effects.css for blur/shadow).
+   Accent tokens are deliberately NOT overridden: editorial keeps the system's single azure
+   accent and reuses --success for the live-status pulse dot (zero new hues). */
+[data-theme~="editorial"]{
+  /* #FFFFFF is starker than the default theme's cool-tinted --gray-50 canvas on purpose. */
+  --bg-canvas:#FFFFFF;
+  /* No soft radial-tint canvas texture under editorial. */
+  --bg-mesh:none;
+  /* Adaptation.md's near-black; also the reference ink for this scope's stroke ladder below. */
+  --text-primary:#141413;
+  /* Deliberate restatements of the DEFAULT theme's own values (--gray-0 / var(--gray-25)),
+     not overrides that change anything: panels sit flush with the canvas by design and are
+     separated by the ink hairlines below, not a surface-colour step ("spec sheet, not card").
+     Stated explicitly so this block reads as the complete picture of editorial's surfaces. */
+  --surface-1:#FFFFFF;
+  --surface-2:var(--gray-25);
+  /* Glass collapse: every glass surface in components/ui.css reads these tokens only, so
+     collapsing them to opaque surface values flattens all glass with zero component changes.
+     backdrop-filter becomes blur(0px) via effects.css — a visual no-op behind an opaque fill. */
+  --glass-strong:var(--surface-1);
+  --glass:var(--surface-1);
+  --glass-soft:var(--surface-2);
+  --glass-dim:var(--gray-900);   /* on-media controls stay legible without blur */
+  /* Ink hairlines (D4b): the default theme's white/blue-grey glass-calibrated strokes are
+     invisible on an opaque white canvas. Ink-based, opacity scaled up from the base values
+     because there is no blur to soften an edge against. rgba(20,20,19,x) = #141413 at x. */
+  --stroke-hairline:rgba(20,20,19,.14);
+  --stroke:rgba(20,20,19,.22);
+  --stroke-strong:rgba(20,20,19,.34);
+  --glass-stroke:rgba(20,20,19,.14);
+  --glass-stroke-outer:rgba(20,20,19,.08);
+}
+
+/* Editorial ancestor + dark descendant (the Viewer/Editor set data-theme="dark" on their own
+   nested div — never both values on one element). Specificity 0,2,0 deterministically beats
+   dark's own 0,1,0 rule on that element, regardless of source order, for every token BOTH
+   scopes redefine. Only editorial's register (flat glass) carries into the immersive viewer;
+   its light canvas does NOT — dark's --bg-canvas/--surface-*/--text-* and its own light-on-dark
+   strokes are intentionally left untouched so the media backdrop stays dark and legible. */
+[data-theme~="editorial"] [data-theme~="dark"]{
+  --glass-strong:var(--gray-800);
+  --glass:var(--gray-800);
+  --glass-soft:var(--gray-700);
+  --glass-dim:var(--gray-950);
 }

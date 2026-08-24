@@ -1,0 +1,104 @@
+<!-- @dsCard group="Themes" viewport="700x640" name="Editorial theme" subtitle="data-theme=&quot;editorial&quot; end to end — plus dark+editorial stacking as ViewerScreen nests it" -->
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Editorial theme</title>
+<link rel="stylesheet" href="../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<!-- First guidelines/ card to load React/Babel/_ds_bundle.js: asset paths here are ../ (one
+     level), unlike components/*/*.card.html which use ../../ — this file lives in guidelines/. -->
+<script src="../_ds_bundle.js"></script>
+<style>html,body{margin:0}body{width:700px;box-sizing:border-box;padding:16px;background:var(--gray-50);font-family:var(--font-sans);-webkit-font-smoothing:antialiased}.pane{padding:var(--space-5);background:var(--bg-canvas);background-image:var(--bg-mesh);color:var(--text-primary)}.row{display:flex;gap:8px}.col{display:flex;flex-direction:column}.mono{font:var(--type-mono-sm)}.cap{font:var(--type-caption);color:var(--text-muted)}.sect{margin-top:var(--space-6)}.secthead{font:var(--type-overline);letter-spacing:var(--tracking-caps);text-transform:uppercase;color:var(--text-faint);margin-bottom:var(--space-2)}.tileimg{width:100%;height:auto;display:block;border-radius:var(--radius-tile)}</style></head><body>
+<!-- Everything inside .pane carries the editorial ANCESTOR scope; the React half renders a
+     separate nested div carrying data-theme="dark" INSIDE it — two elements, never both values
+     on one element, mirroring src/screens/ViewerScreen.tsx's structure. -->
+<section class="pane" data-theme="editorial">
+
+  <div class="sect"><div class="secthead">SpecSheet — hand-authored markup</div>
+    <div class="lm-reveal">
+      <dl class="lm-spec-sheet">
+        <div class="lm-spec-sheet__title">Exhibition details</div>
+        <div class="lm-spec-sheet__row"><dt class="lm-spec-sheet__label">Photographs</dt><dd class="lm-spec-sheet__value">24</dd></div>
+        <div class="lm-spec-sheet__row"><dt class="lm-spec-sheet__label">Camera</dt><dd class="lm-spec-sheet__value">Leica M6 · Summicron 35mm</dd></div>
+        <div class="lm-spec-sheet__row"><dt class="lm-spec-sheet__label">On view</dt><dd class="lm-spec-sheet__value">14 March – 30 April</dd></div>
+      </dl>
+    </div>
+    <div class="cap" style="margin-top:6px">Rows divided by --stroke-hairline only — no background, no shadow. Computed check: borders resolve to rgba(20,20,19,.14) here.</div>
+  </div>
+
+  <div class="sect"><div class="secthead">WallGrid — hand-authored markup, staggered columns</div>
+    <div class="lm-wall-grid" style="align-items:flex-start">
+      <div class="lm-wall-grid__col" style="--wall-offset:calc(0 * var(--space-8))"><div class="lm-wall-grid__item"><img class="tileimg" alt="" src="https://picsum.photos/seed/lumina-wall-a/600/750"></div></div>
+      <div class="lm-wall-grid__col" style="--wall-offset:calc(1 * var(--space-8))"><div class="lm-wall-grid__item"><img class="tileimg" alt="" src="https://picsum.photos/seed/lumina-wall-b/600/450"></div><div class="lm-wall-grid__item"><img class="tileimg" alt="" src="https://picsum.photos/seed/lumina-wall-c/600/500"></div></div>
+      <div class="lm-wall-grid__col" style="--wall-offset:calc(2 * var(--space-8))"><div class="lm-wall-grid__item"><img class="tileimg" alt="" src="https://picsum.photos/seed/lumina-wall-d/600/600"></div></div>
+    </div>
+    <div class="cap" style="margin-top:6px">Columns shift down progressively; tiles sharpen to --radius-tile = 4px. Nothing aligns into rows.</div>
+  </div>
+
+  <div class="sect"><div class="secthead">Badge pulse dot — static markup</div>
+    <div class="row" style="align-items:center">
+      <!-- _ds_bundle.js predates the pulse prop (generated file, deliberately not regenerated
+           here), so the live-state dot is shown by applying its classes directly. The prop →
+           class mapping itself is covered by tests/pending/editorial-theme.todo.test.tsx. -->
+      <span class="lm-badge lm-badge--success lm-badge--dot lm-badge--pulse" role="status" aria-label="Currently open"></span>
+      <span class="cap">Currently open — solid --success fill plus a soft halo.</span>
+    </div>
+  </div>
+
+  <div class="sect"><div class="secthead">Radii — sharp everywhere except pills</div>
+    <div class="row" style="align-items:center">
+      <span class="lm-btn lm-btn--secondary">Sharp button</span>
+      <span class="lm-inputwrap" style="width:160px"><span class="lm-input">Input at 4px</span></span>
+      <span class="lm-btn lm-btn--primary" style="border-radius:var(--radius-pill)">Pill stays round</span>
+    </div>
+    <div class="cap" style="margin-top:6px">Every --radius-* token drops to 4px under editorial; --radius-pill is deliberately untouched.</div>
+  </div>
+
+  <div class="sect"><div class="secthead">Scroll reveal — ghost to solid (.lm-reveal)</div>
+    <div class="lm-reveal"><div style="font:var(--type-title-editorial)">This block resolved as it entered view.</div></div>
+    <div class="lm-reveal" style="margin-top:var(--space-2)"><div class="cap">Scroll the page and these return to full value. With prefers-reduced-motion on, both render immediately at full opacity — no transition plays.</div></div>
+  </div>
+
+  <div class="sect"><div class="secthead">Dark + editorial stacking — rendered through _ds_bundle.js</div>
+    <!-- Finding D honored: this mount point is EMPTY and a SIBLING of the static sections
+         above. React 18 clears its container on first render — static markup placed inside it
+         would be silently deleted. -->
+    <div id="ds-react"></div>
+    <div class="cap" style="margin-top:6px">The panel above is a nested data-theme="dark" div under this editorial ancestor, like the real Viewer. Expected: backdrop stays dark (--surface-media untouched), controls go flat opaque (--glass-dim → gray-950), shadows collapse to 0 0 0 transparent — computed check blur(0px), not glassy translucence.</div>
+  </div>
+
+</section>
+<script type="text/babel">
+const { GlassPanel, IconButton, Toolbar } = window.LuminaDesignSystem_f3b91c;
+function DarkDescendant(){
+  return (
+    <div data-theme="dark" style={{position:"relative",background:"var(--surface-media)",padding:"var(--space-5)",display:"flex",flexDirection:"column",gap:"var(--space-3)"}}>
+      <Toolbar variant="dim" flush title="Viewer" />
+      <div className="row" style={{alignItems:"center"}}>
+        <IconButton icon="heart" label="Favourite" variant="onMedia" />
+        <IconButton icon="share-2" label="Share" variant="onMedia" />
+        <IconButton icon="download" label="Save" variant="onMedia" />
+        <GlassPanel level="dim" padding="tight" style={{font:"var(--type-label-sm)",color:"var(--text-on-media)"}}>dim panel — flat, opaque, hairline-edged</GlassPanel>
+      </div>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("ds-react")).render(<DarkDescendant />);
+</script>
+<script>
+// Vanilla reveal driver for the static .lm-reveal blocks above — the generated bundle has no
+// entry for the new hook, so this card observes directly. Reduced motion needs no JS here:
+// motion.css' reduced-motion block already pins --reveal-from-opacity:1 and duration 0ms.
+(function(){
+  if (typeof IntersectionObserver !== 'function') {
+    document.querySelectorAll('.lm-reveal').forEach(function(el){ el.classList.add('is-revealed'); });
+    return;
+  }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+      if (entry.isIntersecting) { entry.target.classList.add('is-revealed'); io.unobserve(entry.target); }
+    });
+  }, { threshold: 0.15 });
+  document.querySelectorAll('.lm-reveal').forEach(function(el){ io.observe(el); });
+})();
+</script>
+</body></html>

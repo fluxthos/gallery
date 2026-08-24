@@ -29,4 +29,12 @@
   --type-overline:var(--fw-semibold) var(--fs-11)/1.2 var(--font-sans);
   --type-mono-sm:var(--fw-regular) var(--fs-12)/1.4 var(--font-mono);
   --type-mono-md:var(--fw-regular) var(--fs-13)/1.4 var(--font-mono);
+
+  /* Editorial register (adapt-lumina-galeria-style): serif display + italic title for
+     curatorial moments. Unscoped and opt-in per element on purpose — the serif applies to
+     specific exhibition-style moments, never to every headline/dialog/button under the
+     editorial theme. Consulted only where a component or card writes these tokens directly,
+     e.g. SpecSheet section headers, WallGrid captions, guidelines/type-editorial.card.html. */
+  --type-display-editorial:var(--fw-light) var(--fs-44)/var(--lh-snug) var(--font-serif);
+  --type-title-editorial:italic var(--fw-regular) var(--fs-28)/var(--lh-snug) var(--font-serif);
 }

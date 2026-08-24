@@ -1,3 +1,5 @@
+/* Base scale — same values the file shipped before promotion to base+override
+   (colors.css's theming pattern); unchanged for every existing theme. */
 :root{
   --radius-xs:4px;
   --radius-sm:6px;
@@ -10,4 +12,21 @@
   --radius-panel:16px;   /* glass panel / card */
   --radius-sheet:20px;   /* mobile sheet, dialog */
   --border-hairline:1px;
+}
+
+/* Editorial scope — print/signage precision: one uniform sharp corner (~4px, as observed in
+   the source material) everywhere a radius token is consumed. Uniformity IS the look; keeping
+   the soft ladder would leave mixed rounding under editorial.
+   - --radius-pill stays 999px: nothing calls for de-pilling search/chips/action bars.
+   - --radius-xs stays at its base 4px — already exactly the editorial value.
+   - --border-hairline is already 1px everywhere. */
+[data-theme~="editorial"]{
+  --radius-sm:4px;
+  --radius-md:4px;
+  --radius-lg:4px;
+  --radius-xl:4px;
+  --radius-2xl:4px;
+  --radius-tile:4px;
+  --radius-panel:4px;
+  --radius-sheet:4px;
 }

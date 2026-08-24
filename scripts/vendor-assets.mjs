@@ -58,6 +58,9 @@ console.log(`[vendor-assets] copied ${iconsCopied}/${ICONS.length} icons -> publ
 // before real translation lands).
 // JetBrains Mono: static weights 400/500 only — the only two the design system's type tokens
 // use (--fw-regular, --fw-medium via --type-mono-sm/--type-mono-md) — latin + cyrillic.
+// Fraunces: variable weight, normal + italic (the italic cut is load-bearing — it IS
+// --type-title-editorial). Latin + latin-ext; Fraunces has no cyrillic upstream, so serif
+// display copy in Cyrillic script falls through --font-serif's Georgia fallback by design.
 const fontsOutDir = join(root, 'public', 'fonts');
 mkdirSync(fontsOutDir, { recursive: true });
 
@@ -68,6 +71,10 @@ const FONT_FILES = [
   ['@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2', 'jetbrains-mono-latin-500-normal.woff2'],
   ['@fontsource/jetbrains-mono/files/jetbrains-mono-cyrillic-400-normal.woff2', 'jetbrains-mono-cyrillic-400-normal.woff2'],
   ['@fontsource/jetbrains-mono/files/jetbrains-mono-cyrillic-500-normal.woff2', 'jetbrains-mono-cyrillic-500-normal.woff2'],
+  ['@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2', 'fraunces-latin-wght-normal.woff2'],
+  ['@fontsource-variable/fraunces/files/fraunces-latin-wght-italic.woff2', 'fraunces-latin-wght-italic.woff2'],
+  ['@fontsource-variable/fraunces/files/fraunces-latin-ext-wght-normal.woff2', 'fraunces-latin-ext-wght-normal.woff2'],
+  ['@fontsource-variable/fraunces/files/fraunces-latin-ext-wght-italic.woff2', 'fraunces-latin-ext-wght-italic.woff2'],
 ];
 
 let fontsCopied = 0;

@@ -41,8 +41,8 @@
         "message": "Raw px value — use a design-system spacing token via var()."
       },
       {
-        "selector": "Literal[value=/font-family\\s*:\\s*(?!['\\\"]?(?:Manrope|JetBrains Mono))/i]",
-        "message": "Font not provided by the design system. Available: Manrope, JetBrains Mono."
+        "selector": "Literal[value=/font-family\\s*:\\s*(?!['\\\"]?(?:Manrope|JetBrains Mono|Fraunces))/i]",
+        "message": "Font not provided by the design system. Available: Manrope, JetBrains Mono, Fraunces."
       },
       {
         "selector": "JSXOpeningElement[name.name='AlbumCard'] > JSXAttribute > JSXIdentifier[name!=/^(?:cover|title|count|subtitle|layout|chip|onClick|className|style|key|ref|className|style|children)$/]",
@@ -53,8 +53,8 @@
         "message": "<AlbumCard> layout must be one of 'below' | 'overlay'."
       },
       {
-        "selector": "JSXOpeningElement[name.name='Badge'] > JSXAttribute > JSXIdentifier[name!=/^(?:children|tone|variant|icon|pill|className|style|key|ref|className|style|children)$/]",
-        "message": "<Badge> doesn't accept that prop. Declared props: children, tone, variant, icon, pill, className, style."
+        "selector": "JSXOpeningElement[name.name='Badge'] > JSXAttribute > JSXIdentifier[name!=/^(?:children|tone|variant|icon|pill|pulse|className|style|key|ref|className|style|children)$/]",
+        "message": "<Badge> doesn't accept that prop. Declared props: children, tone, variant, icon, pill, pulse, className, style."
       },
       {
         "selector": "JSXOpeningElement[name.name='Badge'] > JSXAttribute[name.name='tone'] > Literal[value!=/^(?:neutral|accent|success|warning|danger|onMedia)$/]",
@@ -165,6 +165,10 @@
         "message": "<Slider> doesn't accept that prop. Declared props: label, value, min, max, step, onChange, unit, showValue, bipolar, onMedia, className, style."
       },
       {
+        "selector": "JSXOpeningElement[name.name='SpecSheet'] > JSXAttribute > JSXIdentifier[name!=/^(?:rows|title|className|style|key|ref|className|style|children)$/]",
+        "message": "<SpecSheet> doesn't accept that prop. Declared props: rows, title, className, style."
+      },
+      {
         "selector": "JSXOpeningElement[name.name='StorageSegment'] > JSXAttribute > JSXIdentifier[name!=/^(?:label|value|color|key|ref|className|style|children)$/]",
         "message": "<StorageSegment> doesn't accept that prop. Declared props: label, value, color."
       },
@@ -191,6 +195,10 @@
       {
         "selector": "JSXOpeningElement[name.name='Toolbar'] > JSXAttribute[name.name='variant'] > Literal[value!=/^(?:strong|default|soft|dim)$/]",
         "message": "<Toolbar> variant must be one of 'strong' | 'default' | 'soft' | 'dim'."
+      },
+      {
+        "selector": "JSXOpeningElement[name.name='WallGrid'] > JSXAttribute > JSXIdentifier[name!=/^(?:children|columns|stagger|className|style|key|ref|className|style|children)$/]",
+        "message": "<WallGrid> doesn't accept that prop. Declared props: children, columns, stagger, className, style."
       }
     ]
   },
@@ -257,6 +265,12 @@
       "StorageSegment": {
         "replaces": []
       },
+      "SpecSheet": {
+        "replaces": []
+      },
+      "StorageSegment": {
+        "replaces": []
+      },
       "Switch": {
         "replaces": []
       },
@@ -267,6 +281,9 @@
         "replaces": []
       },
       "Toolbar": {
+        "replaces": []
+      },
+      "WallGrid": {
         "replaces": []
       }
     },
@@ -317,6 +334,7 @@
       "--ease-overshoot",
       "--font-mono",
       "--font-sans",
+      "--font-serif",
       "--fs-11",
       "--fs-12",
       "--fs-13",
@@ -384,6 +402,9 @@
       "--radius-tile",
       "--radius-xl",
       "--radius-xs",
+      "--reveal-duration",
+      "--reveal-ease",
+      "--reveal-from-opacity",
       "--ring-focus",
       "--rose-100",
       "--rose-500",
@@ -451,6 +472,7 @@
       "--type-body-md",
       "--type-body-sm",
       "--type-caption",
+      "--type-display-editorial",
       "--type-display-lg",
       "--type-display-md",
       "--type-display-xl",
@@ -460,6 +482,7 @@
       "--type-mono-md",
       "--type-mono-sm",
       "--type-overline",
+      "--type-title-editorial",
       "--type-title-lg",
       "--type-title-md",
       "--type-title-sm",
@@ -470,6 +493,7 @@
     "tokenKinds": {
       "--font-sans": "font",
       "--font-mono": "font",
+      "--font-serif": "font",
       "--gray-0": "color",
       "--gray-25": "color",
       "--gray-50": "color",
@@ -576,9 +600,11 @@
       "--type-display-xl": "font",
       "--type-display-lg": "font",
       "--type-display-md": "font",
+      "--type-display-editorial": "font",
       "--type-title-lg": "font",
       "--type-title-md": "font",
       "--type-title-sm": "font",
+      "--type-title-editorial": "font",
       "--type-body-lg": "font",
       "--type-body-md": "font",
       "--type-body-sm": "font",
@@ -660,11 +686,15 @@
       "--ease-in-out": "other",
       "--ease-exit": "other",
       "--ease-overshoot": "other",
+      "--reveal-duration": "other",
+      "--reveal-ease": "other",
+      "--reveal-from-opacity": "other",
       "--t-hover": "color",
       "--t-transform": "color",
       "--t-sheet": "color"
     },
     "fontFamilies": [
+      "Fraunces",
       "JetBrains Mono",
       "Manrope"
     ]

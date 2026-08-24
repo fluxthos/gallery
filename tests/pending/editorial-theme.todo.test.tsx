@@ -1,19 +1,234 @@
-import { describe, it } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { render, screen, within, cleanup, act } from '@testing-library/react';
+import type { RefObject } from 'react';
+import { SpecSheet, WallGrid, Badge, AlbumCard, PhotoTile, useRevealOnScroll } from 'design-system';
 
-// Pending — needs SpecSheet, WallGrid, and Badge's `pulse` prop built (Cmok), per
-// .tlk/features/2026-08-21-adapt-lumina-galeria-style/tech-plan.md. Written against the
-// shared Vite/Vitest toolchain (package.json, design-system/index.js) rather than the
-// design-system's generated `_ds_bundle.js` guideline-card mechanism, which has a fixed
-// 21-component allowlist and no local regeneration path — it cannot render components this
-// feature adds. Import everything through design-system/index.js/.d.ts (add SpecSheet/WallGrid
-// there once built, or these imports fail) — never from component internals directly.
-describe.todo('Editorial theme new primitives (adapt-lumina-galeria-style)', () => {
-  it.todo('SpecSheet: renders label/value rows separated by --stroke-hairline dividers, no background/shadow');
-  it.todo('SpecSheet: rows are readable against the editorial canvas (jsdom cannot assert real contrast — assert the rendered hairline colour token resolves, not the pixel result)');
-  it.todo('WallGrid: renders children with independent column offsets (asymmetric, not row-aligned)');
-  it.todo('WallGrid: AlbumCard/PhotoTile children render unmodified inside WallGrid (layout wrapper only, no prop injection)');
-  it.todo('Badge: pulse prop adds the lm-badge--pulse class when variant="dot" pulse is set');
-  it.todo('Badge: pulse prop is a no-op class-wise when omitted (existing dot/label/count behaviour unchanged)');
-  it.todo('useRevealOnScroll: returns a ref + a boolean/state that flips true once the element intersects (mock IntersectionObserver)');
-  it.todo('useRevealOnScroll: reveal is immediate (no transition delay) when prefers-reduced-motion is set');
+// Converted from it.todo() stubs as the pieces landed (Cmok, adapt-lumina-galeria-style build).
+// See tech-plan.md's criteria-to-verification table for the original stub names these replace.
+// Component behaviour runs here because _ds_bundle.js cannot: it is generated output with a
+// fixed 21-component list and no local regeneration path (tech-plan.md Known gaps), so
+// SpecSheet/WallGrid/useRevealOnScroll/pulse exist only as source. Everything imports through
+// the design-system barrel — never component internals (_adherence.oxlintrc.json).
+
+const uiCss = () =>
+  readFileSync(resolve(__dirname, '../../design-system/components/ui.css'), 'utf8');
+const colorsCss = () =>
+  readFileSync(resolve(__dirname, '../../design-system/tokens/colors.css'), 'utf8');
+
+/** jsdom resolves neither real CSS cascade nor computed paint, so pixel-level contrast is not
+ * assertable here (kept honest per the original stub wording). What IS assertable: the rules
+ * exist, wire the right tokens, and the editorial values landed in tokens/colors.css. */
+function editorialBlock(css: string): string {
+  const start = css.indexOf('[data-theme~="editorial"]{');
+  expect(start).toBeGreaterThan(-1);
+  const end = css.indexOf('\n}', start);
+  return css.slice(start, end);
+}
+
+describe('Editorial theme new primitives (adapt-lumina-galeria-style)', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('SpecSheet: renders label/value rows separated by --stroke-hairline dividers, no background/shadow', () => {
+    const { container } = render(
+      <SpecSheet
+        title="Exhibition details"
+        rows={[
+          { label: 'Photographs', value: '24' },
+          { label: 'Camera', value: 'Leica M6' },
+          { label: 'On view', value: '14 March – 30 April' },
+        ]}
+      />,
+    );
+    // Structure: one row per entry, label + value pairs inside.
+    const rows = container.querySelectorAll('.lm-spec-sheet__row');
+    expect(rows.length).toBe(3);
+    expect(screen.getByText('Photographs')).toBeTruthy();
+    expect(screen.getByText('Leica M6')).toBeTruthy();
+    expect(container.querySelector('.lm-spec-sheet__title')?.textContent).toBe(
+      'Exhibition details',
+    );
+    // Semantic markup: definition list, dt/dd pairs.
+    expect(container.querySelector('dl.lm-spec-sheet')).toBeTruthy();
+    expect(rows[0].querySelector('dt')).toBeTruthy();
+    expect(rows[0].querySelector('dd')).toBeTruthy();
+
+    // The divider wiring lives in ui.css and reads exactly the hairline token; the sheet
+    // itself declares neither background nor shadow anywhere ("spec sheet, not card").
+    const css = uiCss();
+    expect(css).toMatch(/\.lm-spec-sheet__row\{[^}]*border-top:var\(--border-hairline\) solid var\(--stroke-hairline\)/);
+    const sheetRule = css.match(/\.lm-spec-sheet\{([^}]*)\}/);
+    expect(sheetRule).toBeTruthy();
+    expect(sheetRule![1]).not.toMatch(/background|box-shadow/);
+  });
+
+  it('SpecSheet: hairline colour token resolves to ink-based editorial values (jsdom cannot assert real contrast — the rendered rule references the token, the theme block pins its value)', () => {
+    // Editorial scope redefines the ladder as ink strokes (#141413-based), visible on white.
+    const block = editorialBlock(colorsCss());
+    expect(block).toContain('--stroke-hairline:rgba(20,20,19,.14)');
+    expect(block).toContain('--glass-stroke:rgba(20,20,19,.14)');
+    // Zero regression: the DEFAULT theme keeps its own blue-grey glass-calibrated value...
+    expect(colorsCss()).toContain('--stroke-hairline:rgba(18,23,30,.08)');
+    // ...and the dark scope keeps light-on-dark strokes for the immersive viewer.
+    expect(colorsCss()).toMatch(/\[data-theme~="dark"\]\{[^}]*--stroke-hairline:rgba\(255,255,255,\.09\)/);
+  });
+
+  it('WallGrid: renders children with independent column offsets (asymmetric, not row-aligned)', () => {
+    const { container } = render(
+      <WallGrid columns={3}>
+        {['a', 'b', 'c', 'd', 'e', 'f'].map((id) => (
+          <div key={id} data-testid={`wall-${id}`} />
+        ))}
+      </WallGrid>,
+    );
+    const cols = Array.from(container.querySelectorAll<HTMLElement>('.lm-wall-grid__col'));
+    expect(cols.length).toBe(3);
+    // Every child survives the distribution.
+    for (const id of ['a', 'b', 'c', 'd', 'e', 'f']) {
+      expect(screen.getByTestId(`wall-${id}`)).toBeTruthy();
+    }
+    // Offsets step progressively down the page: 0, then one stagger unit per column index —
+    // the asymmetry IS the criterion (equal offsets would be a row-aligned grid).
+    const steps = cols.map((col) => {
+      const raw = col.style.getPropertyValue('--wall-offset');
+      const m = raw.match(/calc\((\d+) \*/);
+      return m ? Number(m[1]) : NaN;
+    });
+    expect(steps).toEqual([0, 1, 2]);
+    // Fewer children than columns: no phantom empty columns.
+    const { container: two } = render(
+      <WallGrid columns={4}>
+        <div data-testid="only-one" />
+      </WallGrid>,
+    );
+    expect(two.querySelectorAll('.lm-wall-grid__col').length).toBe(1);
+  });
+
+  it('WallGrid: AlbumCard/PhotoTile children render unmodified inside WallGrid (layout wrapper only, no prop injection)', () => {
+    const { container: soloAlbum } = render(<AlbumCard title="Ocean Spray" count={24} />);
+    const { container: soloTile } = render(<PhotoTile src="x.jpg" alt="Dune" />);
+    const soloAlbumCls = soloAlbum.querySelector('.lm-album')?.className ?? '';
+    const soloTileCls = soloTile.querySelector('.lm-tile')?.className ?? '';
+
+    const { container } = render(
+      <WallGrid columns={2}>
+        <AlbumCard title="Ocean Spray" count={24} />
+        <PhotoTile src="x.jpg" alt="Dune" />
+        <div data-testid="plain">Plain</div>
+      </WallGrid>,
+    );
+    // Same classes rendered standalone vs wrapped — WallGrid changed nothing about them.
+    expect(container.querySelector('.lm-album')?.className).toBe(soloAlbumCls);
+    expect(container.querySelector('.lm-tile')?.className).toBe(soloTileCls);
+    // Scoped to this render: the solo reference renders above are still mounted document-wide.
+    expect(within(container).getByText('Ocean Spray')).toBeTruthy();
+    expect(within(container).getByText('Plain').getAttribute('data-testid')).toBe('plain');
+  });
+
+  it('Badge: pulse prop adds the lm-badge--pulse class when variant="dot" pulse is set', () => {
+    const { container } = render(<Badge variant="dot" tone="success" pulse />);
+    const el = container.querySelector('.lm-badge');
+    expect(el).toBeTruthy();
+    expect(el!.className).toContain('lm-badge--pulse');
+    expect(el!.className).toContain('lm-badge--dot');
+    // Destructured, not spread: the boolean must never reach the DOM span as an attribute
+    // (React warns on non-boolean DOM attributes — the carry-forward behind this assertion).
+    expect(el!.hasAttribute('pulse')).toBe(false);
+  });
+
+  it('Badge: pulse prop is a no-op class-wise when omitted (existing dot/label/count behaviour unchanged)', () => {
+    const { container } = render(
+      <>
+        <Badge>Synced</Badge>
+        <Badge variant="count">12</Badge>
+        <Badge variant="dot" tone="success" />
+        <Badge variant="dot" tone="warning" pulse={false} />
+      </>,
+    );
+    const badges = Array.from(container.querySelectorAll('.lm-badge'));
+    expect(badges.length).toBe(4);
+    expect(badges.every((el) => !el.className.includes('lm-badge--pulse'))).toBe(true);
+    // Existing behaviour intact: count renders its number, dot stays an empty marker.
+    expect(screen.getByText('12')).toBeTruthy();
+    expect(screen.getByText('Synced')).toBeTruthy();
+    for (const dot of badges.filter((el) => el.className.includes('lm-badge--dot'))) {
+      expect(dot.textContent).toBe('');
+    }
+  });
+
+  it('useRevealOnScroll: returns a ref + a boolean/state that flips true once the element intersects (mock IntersectionObserver)', () => {
+    class MockIntersectionObserver {
+      static instances: MockIntersectionObserver[] = [];
+      callback: IntersectionObserverCallback;
+      observed: Element[] = [];
+      disconnected = false;
+      constructor(callback: IntersectionObserverCallback) {
+        this.callback = callback;
+        MockIntersectionObserver.instances.push(this);
+      }
+      observe(el: Element) {
+        this.observed.push(el);
+      }
+      unobserve() {}
+      disconnect() {
+        this.disconnected = true;
+      }
+    }
+    vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
+
+    function RevealHarness() {
+      const [ref, revealed] = useRevealOnScroll();
+      return (
+        <div ref={ref as RefObject<HTMLDivElement>} data-testid="reveal-target">
+          {revealed ? 'revealed' : 'ghost'}
+        </div>
+      );
+    }
+    const { unmount } = render(<RevealHarness />);
+    const target = screen.getByTestId('reveal-target');
+    expect(target.textContent).toBe('ghost');
+
+    expect(MockIntersectionObserver.instances.length).toBe(1);
+    const instance = MockIntersectionObserver.instances[0];
+    expect(instance.observed).toContain(target);
+
+    act(() => {
+      instance.callback(
+        [{ isIntersecting: true } as unknown as IntersectionObserverEntry],
+        instance as unknown as IntersectionObserver,
+      );
+    });
+    expect(target.textContent).toBe('revealed');
+
+    unmount();
+    expect(instance.disconnected).toBe(true);
+  });
+
+  it('useRevealOnScroll: reveal is immediate (no transition delay) when prefers-reduced-motion is set', () => {
+    const observerSpy = vi.fn();
+    vi.stubGlobal('IntersectionObserver', observerSpy);
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockReturnValue({ matches: true }),
+    );
+
+    function RevealHarness() {
+      const [ref, revealed] = useRevealOnScroll();
+      return (
+        <div ref={ref as RefObject<HTMLDivElement>} data-testid="rm-target">
+          {revealed ? 'revealed' : 'ghost'}
+        </div>
+      );
+    }
+    render(<RevealHarness />);
+    // Revealed synchronously at mount, and no IntersectionObserver was ever constructed —
+    // the scroll effect must not stand between a reduced-motion user and the content.
+    expect(screen.getByTestId('rm-target').textContent).toBe('revealed');
+    expect(observerSpy).not.toHaveBeenCalled();
+  });
 });

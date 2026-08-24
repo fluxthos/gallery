@@ -9,6 +9,10 @@ export interface BadgeProps {
   /** Leading Lucide icon id (label variant only). */
   icon?: string;
   pill?: boolean;
+  /** Adds the lm-badge--pulse modifier: a live/open status signal. With variant="dot" the dot
+     renders solid --success plus a soft radiating halo (see ui.css); other variants keep their
+     own fill and get only the halo. Pair with tone="success" for the live-status read. */
+  pulse?: boolean;
   className?: string;
   style?: CSSProperties;
 }

@@ -23,7 +23,9 @@
   --checker:repeating-conic-gradient(var(--gray-100) 0% 25%,var(--gray-0) 0% 50%) 50%/16px 16px; /* @kind other */
 }
 
-[data-theme="dark"]{
+/* Dark scope — ~= so it composes under an editorial ancestor (see the descendant block below);
+   identical matching to = for single-token values. */
+[data-theme~="dark"]{
   --shadow-xs:0 1px 2px rgba(0,0,0,.40);
   --shadow-sm:0 2px 6px -1px rgba(0,0,0,.46),0 1px 2px rgba(0,0,0,.32);
   --shadow-md:0 10px 24px -8px rgba(0,0,0,.56),0 2px 6px -2px rgba(0,0,0,.40);
@@ -32,4 +34,38 @@
   --shadow-glass:0 16px 40px -16px rgba(0,0,0,.60);
   --shadow-inset-top:inset 0 1px 0 rgba(255,255,255,.10);
   --checker:repeating-conic-gradient(#1D232C 0% 25%,#141922 0% 50%) 50%/16px 16px; /* @kind other */
+}
+
+/* Editorial scope — flat print precision: no backdrop blur, no soft shadow anywhere on UI
+   chrome. Zero-value shadows are written as `0 0 0 transparent`, NOT the keyword none:
+   components/ui.css composes box-shadow lists (var(--shadow-glass),var(--shadow-inset-top))
+   and `none` is only legal as a list's sole value — `none, none` would be invalid syntax.
+   --shadow-media is deliberately excluded: it describes the photo's own elevation against
+   its backdrop, not UI chrome, and has zero consumers in components/ui.css. */
+[data-theme~="editorial"]{
+  --blur-sm:0px; /* @kind other */
+  --blur-md:0px; /* @kind other */
+  --blur-lg:0px; /* @kind other */
+  --blur-xl:0px; /* @kind other */
+  --shadow-xs:0 0 0 transparent;
+  --shadow-sm:0 0 0 transparent;
+  --shadow-md:0 0 0 transparent;
+  --shadow-lg:0 0 0 transparent;
+  --shadow-xl:0 0 0 transparent;
+  --shadow-glass:0 0 0 transparent;
+  --shadow-inset-top:0 0 0 transparent;
+}
+
+/* Editorial ancestor + dark descendant: dark's own block above redefines exactly these seven
+   shadow tokens on the Viewer/Editor's nested div, which would clobber editorial's inherited
+   flattening there. This 0,2,0 rule reasserts it order-independently. Blur needs no
+   reassertion — dark never touches --blur-*, so editorial's zeroing inherits through. */
+[data-theme~="editorial"] [data-theme~="dark"]{
+  --shadow-xs:0 0 0 transparent;
+  --shadow-sm:0 0 0 transparent;
+  --shadow-md:0 0 0 transparent;
+  --shadow-lg:0 0 0 transparent;
+  --shadow-xl:0 0 0 transparent;
+  --shadow-glass:0 0 0 transparent;
+  --shadow-inset-top:0 0 0 transparent;
 }
