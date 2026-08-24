@@ -1,0 +1,26 @@
+:root{
+  --duration-instant:90ms; /* @kind other */
+  --duration-fast:140ms; /* @kind other */
+  --duration-base:200ms; /* @kind other */
+  --duration-slow:300ms; /* @kind other */
+  --duration-sheet:380ms; /* @kind other */
+
+  --ease-glass:cubic-bezier(.2,.8,.2,1); /* @kind other */
+  --ease-in-out:cubic-bezier(.4,0,.2,1); /* @kind other */
+  --ease-exit:cubic-bezier(.4,0,1,1); /* @kind other */
+  --ease-overshoot:cubic-bezier(.34,1.32,.64,1); /* @kind other */
+
+  --t-hover:background-color var(--duration-fast) var(--ease-glass),color var(--duration-fast) var(--ease-glass),border-color var(--duration-fast) var(--ease-glass),box-shadow var(--duration-fast) var(--ease-glass);
+  --t-transform:transform var(--duration-base) var(--ease-glass);
+  --t-sheet:transform var(--duration-sheet) var(--ease-overshoot),opacity var(--duration-base) var(--ease-glass);
+}
+
+@media (prefers-reduced-motion:reduce){
+  :root{
+    --duration-instant:0ms; /* @kind other */
+    --duration-fast:0ms; /* @kind other */
+    --duration-base:0ms; /* @kind other */
+    --duration-slow:0ms; /* @kind other */
+    --duration-sheet:0ms; /* @kind other */
+  }
+}

@@ -1,0 +1,23 @@
+<!-- @dsCard group="Components" viewport="700x360" name="Forms" subtitle="Input, SearchField, Select, Checkbox, Switch, SegmentedControl, Slider" -->
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Forms</title>
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>html,body{margin:0}body{width:700px;min-height:360px;box-sizing:border-box;padding:16px;background:var(--bg-canvas);background-image:var(--bg-mesh);font-family:var(--font-sans);color:var(--text-primary);-webkit-font-smoothing:antialiased}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.col{display:flex;flex-direction:column;gap:10px}.lbl{font:var(--type-overline);letter-spacing:var(--tracking-caps);text-transform:uppercase;color:var(--text-faint)}</style></head><body><div id="root"></div>
+<script type="text/babel">
+const { Input, SearchField, Select, Checkbox, Switch, SegmentedControl, Slider } = window.LuminaDesignSystem_f3b91c;
+const { useState } = React;
+function Demo(){
+const [q,setQ]=useState("lisbon");const [view,setView]=useState("grid");const [den,setDen]=useState("m");
+const [c1,setC1]=useState(true);const [sw,setSw]=useState(true);const [ev,setEv]=useState(18);const [sz,setSz]=useState(160);
+return(<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+<div className="col"><Input label="Album name" defaultValue="Summer in Lisbon" /><Input label="Watched folder" icon="folder" defaultValue="/Pictures/2026" hint="New photos are imported automatically" /><Input label="Email" icon="mail" defaultValue="ana@" error="We could not reach that address" /></div>
+<div className="col"><SearchField value={q} onChange={e=>setQ(e.target.value)} onClear={()=>setQ("")} /><Select label="Sort by" options={[{value:"new",label:"Newest first"},{value:"old",label:"Oldest first"},{value:"name",label:"Name"}]} /><div className="row" style={{gap:16}}><SegmentedControl value={view} onChange={setView} items={[{value:"grid",label:"Grid",icon:"grid-2x2"},{value:"list",label:"List",icon:"rows-3"}]} /><SegmentedControl iconOnly value={den} onChange={setDen} items={[{value:"s",label:"Small",icon:"grid-3x3"},{value:"m",label:"Medium",icon:"grid-2x2"},{value:"l",label:"Large",icon:"square"}]} /></div></div>
+<div className="col" style={{gap:12}}><Checkbox label="Back up new photos automatically" checked={c1} onChange={()=>setC1(!c1)} /><Checkbox label="Include screenshots" /><Checkbox label="All albums" indeterminate /><Switch label="Back up over mobile data" description="Uses your data plan when Wi-Fi is unavailable" checked={sw} onChange={()=>setSw(!sw)} /></div>
+<div className="col" style={{gap:14}}><Slider label="Exposure" bipolar min={-100} max={100} value={ev} onChange={e=>setEv(+e.target.value)} /><Slider label="Thumbnail size" min={96} max={260} unit="px" value={sz} onChange={e=>setSz(+e.target.value)} /><div style={{background:"var(--gray-900)",borderRadius:"var(--radius-lg)",padding:12}}><Slider onMedia label="Warmth" bipolar min={-100} max={100} value={-24} onChange={()=>{}} /></div></div>
+</div>);}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<Demo />);
+</script></body></html>

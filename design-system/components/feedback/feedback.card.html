@@ -1,0 +1,26 @@
+<!-- @dsCard group="Components" viewport="700x300" name="Feedback" subtitle="Toast tones and determinate / indeterminate ProgressBar" -->
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Feedback</title>
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>html,body{margin:0}body{width:700px;min-height:300px;box-sizing:border-box;padding:16px;background:var(--bg-canvas);background-image:var(--bg-mesh);font-family:var(--font-sans);color:var(--text-primary);-webkit-font-smoothing:antialiased}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.col{display:flex;flex-direction:column;gap:10px}.lbl{font:var(--type-overline);letter-spacing:var(--tracking-caps);text-transform:uppercase;color:var(--text-faint)}</style></head><body><div id="root"></div>
+<script type="text/babel">
+const { Toast, ProgressBar, Button } = window.LuminaDesignSystem_f3b91c;
+function Demo(){return(<div className="col" style={{gap:14}}>
+<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,padding:12,borderRadius:"var(--radius-panel)",background:"url(https://picsum.photos/seed/lumina-fb/1400/400) center/cover"}}>
+<Toast tone="success" title="42 photos backed up" description="OneDrive · just now" onDismiss={()=>{}} />
+<Toast tone="info" title="Moved to Summer in Lisbon" action={<Button variant="ghost" size="sm">Undo</Button>} />
+<Toast tone="warning" title="Dropbox needs sign-in again" action={<Button variant="soft" size="sm">Reconnect</Button>} />
+<Toast tone="danger" title="3 photos could not upload" description="File larger than the plan allows" onDismiss={()=>{}} />
+</div>
+<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:20,background:"var(--surface-1)",border:"1px solid var(--stroke-hairline)",borderRadius:"var(--radius-panel)",padding:16}}>
+<ProgressBar label="Backing up to OneDrive" valueLabel="18 of 42" value={43} tone="var(--provider-onedrive)" />
+<ProgressBar label="Scanning device" indeterminate />
+<ProgressBar label="Downloading originals" valueLabel="92%" value={92} />
+<ProgressBar label="Google Drive" valueLabel="7 of 210" value={4} tone="var(--provider-gdrive)" />
+</div></div>);}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<Demo />);
+</script></body></html>

@@ -1,0 +1,23 @@
+<!-- @dsCard group="Components" viewport="700x300" name="Core" subtitle="Button, IconButton, Badge and the GlassPanel surface" -->
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Core</title>
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>html,body{margin:0}body{width:700px;min-height:300px;box-sizing:border-box;padding:16px;background:var(--bg-canvas);background-image:var(--bg-mesh);font-family:var(--font-sans);color:var(--text-primary);-webkit-font-smoothing:antialiased}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.col{display:flex;flex-direction:column;gap:10px}.lbl{font:var(--type-overline);letter-spacing:var(--tracking-caps);text-transform:uppercase;color:var(--text-faint)}</style></head><body><div id="root"></div>
+<script type="text/babel">
+const { Button, IconButton, Badge, GlassPanel, Icon } = window.LuminaDesignSystem_f3b91c;
+function Demo(){return(<div className="col" style={{gap:14}}>
+<div className="row"><Button variant="primary" icon="cloud-upload">Back up now</Button><Button variant="secondary">Cancel</Button><Button variant="soft" icon="plus">New album</Button><Button variant="ghost" icon="sliders-horizontal">Adjust</Button><Button variant="danger" icon="trash-2">Delete</Button><Button variant="secondary" disabled>Disabled</Button></div>
+<div className="row"><Button size="sm" variant="secondary">Small</Button><Button variant="secondary">Medium</Button><Button size="lg" variant="primary" pill icon="share-2">Large pill</Button><span style={{width:12}} /><IconButton icon="star" label="Favourite" active /><IconButton icon="heart" label="Like" /><IconButton icon="more-horizontal" label="More" /><IconButton icon="x" label="Close" variant="glass" round /><IconButton icon="crop" label="Crop" size="lg" /></div>
+<div className="row"><Badge tone="success" icon="cloud-check">Synced</Badge><Badge tone="accent" icon="refresh-cw">Syncing</Badge><Badge tone="warning" icon="triangle-alert">Sign in again</Badge><Badge tone="danger" icon="cloud-off">Failed</Badge><Badge tone="neutral">Local only</Badge><Badge variant="count">12</Badge><Badge variant="dot" tone="success" /><Badge variant="dot" tone="warning" /></div>
+<div className="row" style={{gap:10,alignItems:"stretch",position:"relative",borderRadius:"var(--radius-panel)",overflow:"hidden",padding:12,background:"url(https://picsum.photos/seed/lumina-core/1400/400) center/cover"}}>
+<GlassPanel level="soft" padding="tight" style={{flex:1,font:"var(--type-label-sm)"}}>soft</GlassPanel>
+<GlassPanel padding="tight" style={{flex:1,font:"var(--type-label-sm)"}}>default</GlassPanel>
+<GlassPanel level="strong" padding="tight" style={{flex:1,font:"var(--type-label-sm)"}}>strong</GlassPanel>
+<GlassPanel level="dim" padding="tight" style={{flex:1,font:"var(--type-label-sm)"}}>dim<div className="row" style={{marginTop:6}}><Button variant="onMedia" size="sm" icon="download">Save</Button></div></GlassPanel>
+</div></div>);}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<Demo />);
+</script></body></html>

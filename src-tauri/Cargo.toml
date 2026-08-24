@@ -1,0 +1,45 @@
+[package]
+name = "flux-gallery"
+version = "0.2.0"
+description = "Browse and view the photos already on your device."
+authors = ["Flux Gallery"]
+edition = "2021"
+rust-version = "1.77.2"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+name = "flux_gallery_lib"
+# staticlib/cdylib for the mobile targets (Android/iOS link this crate as a native library into
+# their own app shell); rlib so `cargo test`/`cargo check` on this crate itself still work.
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.6.3", features = [] }
+
+[dependencies]
+tauri = { version = "2.11.5", features = [] }
+# Official, first-party plugins (desktop channel — A2/A3, tech-plan.md): native folder picker +
+# real filesystem reads.
+tauri-plugin-fs = "2.5.1"
+tauri-plugin-dialog = "2.7.2"
+# A4: SQLite metadata cache, shared across all three Tauri sub-channels.
+tauri-plugin-sql = { version = "2.4.0", features = ["sqlite"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.151"
+
+# Community plugins (A3, re-verified maintained immediately before adding — see
+# src/photo-source/{tauriAndroidSource,tauriIosSource}.ts's doc comments for the npm-side
+# maintenance re-check done in the same build pass). Platform-gated: never compiled into the
+# desktop binary at all.
+[target.'cfg(target_os = "android")'.dependencies]
+tauri-plugin-android-mediastore = "0.2.3"
+
+[target.'cfg(target_os = "ios")'.dependencies]
+tauri-plugin-ios-photos = "0.3.0"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
