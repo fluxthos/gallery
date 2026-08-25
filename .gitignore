@@ -46,5 +46,5 @@ src-tauri/target/
 src-tauri/gen/
 
 # --- Local Claude Code settings (contains personal credentials — never commit) ---
-.claude/settings.json
-.claude/settings.local.json
+.claude/
+.specstory/
