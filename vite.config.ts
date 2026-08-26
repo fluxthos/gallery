@@ -1,8 +1,15 @@
 /// <reference types="vitest/config" />
 import { fileURLToPath, URL } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+
+// settings-screen D9: the About row's version is a build-time constant baked from package.json —
+// no runtime fetch, no second version to drift. Mirrors src/vite-env.d.ts's declaration.
+const pkg = JSON.parse(
+  readFileSync(fileURLToPath(new URL('./package.json', import.meta.url)), 'utf-8'),
+) as { version: string };
 
 // One build output serves both channels: `tauri build` embeds this dist/ into the
 // native shell, and the same dist/ is deployed as-is for the standalone PWA channel
@@ -11,6 +18,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 // Tauri requires a fixed dev-server port and a build target that doesn't clobber the
 // dist/ Tauri expects — see src-tauri/tauri.conf.json's build.devUrl/frontendDist.
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+  },
   plugins: [
     react(),
     VitePWA({

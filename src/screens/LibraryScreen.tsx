@@ -3,6 +3,7 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Badge, Button, GlassPanel, Icon, IconButton, SegmentedControl, Toolbar } from 'design-system';
 import { usePhotoLibrary } from '../photo-source/PhotoLibraryContext';
+import { useSettings } from '../settings/SettingsContext';
 import { groupPhotosByMonth } from '../lib/groupByMonth';
 import type { MonthGroup } from '../lib/groupByMonth';
 import { computeColumnsPerRow, computeTileWidth } from '../lib/gridColumns';
@@ -82,10 +83,13 @@ export interface LibraryScreenProps {
 /** AC3-AC6, AC12, AC16: the on-device Library grid. */
 export function LibraryScreen({ onToggleSidebar, onOpenPhoto }: LibraryScreenProps) {
   const { source, access, photos, status, error, loadedCount, requestAccess } = usePhotoLibrary();
+  // AC12 (settings-screen): density is one shared persisted value — the toolbar control and the
+  // Settings Library section both read and write it through the context (D4). The old local
+  // useState reset on every remount; the store fixes exactly that.
+  const { density, setDensity } = useSettings();
   const shellMode = useShellMode();
   const mobileShell = shellMode === 'mobile';
   const viewportWidth = useViewportWidth();
-  const [density, setDensity] = useState<DesktopDensity>('m');
   const [selection, setSelection] = useState<Record<string, true>>({});
   const [focusedId, setFocusedId] = useState<string | null>(null);
 

@@ -16,6 +16,14 @@ export interface PhotoLibraryValue {
   /** How many assets have been enumerated so far while status === 'loading' (F5's onProgress). */
   loadedCount: number;
   requestAccess: () => Promise<void>;
+  /** Settings-screen Forget flow (AC17/AC21): clears cached metadata AND drops the session back
+   * to the pre-grant onboarding state — photos emptied, access revoked, status idle. The Sources
+   * screen calls this after removing its own store entry. */
+  forgetActiveSource: () => Promise<void>;
+  /** Settings-screen Change flow (AC21): invalidates cached metadata, empties the grid, and
+   * rescans the just re-picked source in the background. The caller has already re-granted
+   * access and replaced its own store entry under the same id. */
+  rescanAfterSourceChange: () => void;
   getPhotoById: (id: string) => PhotoAsset | undefined;
 }
 
@@ -133,6 +141,10 @@ export function PhotoLibraryProvider({ children, source: sourceOverride, cache: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source, cache]);
 
+  // "The pick succeeded" and "the library finished loading" are different events: this resolves
+  // once the picker/permission flow has answered and the context state reflects it, and kicks a
+  // fresh scan off in the background. Blocking callers until a 50k-photo walk finished made the
+  // Sources screen's Change/Add flows wait minutes before they could write their entry or toast.
   const requestAccess = useCallback(async () => {
     setStatus('requesting');
     setError(null);
@@ -140,8 +152,7 @@ export function PhotoLibraryProvider({ children, source: sourceOverride, cache: 
       const state = await source.requestAccess();
       setAccess(state);
       if (state.granted) {
-        const controller = new AbortController();
-        await load(controller);
+        void load(new AbortController());
       } else {
         setStatus('idle');
       }
@@ -151,11 +162,46 @@ export function PhotoLibraryProvider({ children, source: sourceOverride, cache: 
     }
   }, [source, load]);
 
+  const forgetActiveSource = useCallback(async () => {
+    // AC21: Forget invalidates the associated metadata cache (whole-cache clear is legitimate
+    // while exactly one source exists), then resets to the exact fresh-launch state so Library
+    // renders its onboarding prompt over an empty grid — count, grid, and prompt agree (the
+    // DEF-1 invariant).
+    await cache.clear().catch(() => {});
+    setPhotos([]);
+    setAccess({ granted: false, canRequest: true });
+    setStatus('idle');
+    setError(null);
+    setLoadedCount(0);
+  }, [cache, setPhotos]);
+
+  const rescanAfterSourceChange = useCallback(() => {
+    // AC21 on Change: same cache invalidation, but access stays granted (the new folder was just
+    // picked) and a fresh scan starts immediately. Emptied first so the merge pool cannot carry
+    // the previous folder's rows into the new scan's progressive paint.
+    void (async () => {
+      await cache.clear().catch(() => {});
+      setPhotos([]);
+      await load(new AbortController());
+    })();
+  }, [cache, load, setPhotos]);
+
   const getPhotoById = useCallback((id: string) => photos.find((p) => p.id === id), [photos]);
 
   const value = useMemo<PhotoLibraryValue>(
-    () => ({ source, access, photos, status, error, loadedCount, requestAccess, getPhotoById }),
-    [source, access, photos, status, error, loadedCount, requestAccess, getPhotoById],
+    () => ({
+      source,
+      access,
+      photos,
+      status,
+      error,
+      loadedCount,
+      requestAccess,
+      forgetActiveSource,
+      rescanAfterSourceChange,
+      getPhotoById,
+    }),
+    [source, access, photos, status, error, loadedCount, requestAccess, forgetActiveSource, rescanAfterSourceChange, getPhotoById],
   );
 
   return <PhotoLibraryContext.Provider value={value}>{children}</PhotoLibraryContext.Provider>;

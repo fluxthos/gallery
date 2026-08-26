@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { PhotoLibraryProvider, usePhotoLibrary } from './photo-source/PhotoLibraryContext';
+import { useSettings } from './settings/SettingsContext';
+import { ToastProvider, ToastHost } from './app/ToastHost';
 import { TitleBar } from './app/TitleBar';
 import { AppSidebar } from './app/AppSidebar';
 import { AppTabBar } from './app/AppTabBar';
 import { PlaceholderScreen } from './app/PlaceholderScreen';
 import { LibraryScreen } from './screens/LibraryScreen';
 import { ViewerScreen } from './screens/ViewerScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
+import { SourcesScreen } from './screens/SourcesScreen';
 import { useShellMode, useViewportWidth, isNarrowMobile } from './lib/breakpoint';
 import type { Route } from './app/routes';
 
@@ -18,7 +22,9 @@ import type { Route } from './app/routes';
 export function App() {
   return (
     <PhotoLibraryProvider>
-      <AppShell />
+      <ToastProvider>
+        <AppShell />
+      </ToastProvider>
     </PhotoLibraryProvider>
   );
 }
@@ -28,10 +34,13 @@ export function App() {
  * tests/testUtils/renderWithLibrary.tsx. */
 export function AppShell() {
   const { photos } = usePhotoLibrary();
+  // AC15 (settings-screen): the MANUAL collapse choice persists across relaunches via the
+  // settings context; the rail range below stays computed from the viewport and is never
+  // written back (D5 — the store only ever records what the user chose at full width).
+  const { sidebarCollapsed: manualCollapse, setSidebarCollapsed } = useSettings();
   const shellMode = useShellMode();
   const viewportWidth = useViewportWidth();
   const [route, setRoute] = useState<Route>('library');
-  const [collapsed, setCollapsed] = useState(false);
   const [openPhotoId, setOpenPhotoId] = useState<string | null>(null);
 
   function handleRoute(nextRoute: Route) {
@@ -41,7 +50,7 @@ export function AppShell() {
 
   // AC2: 768-1119px collapses to the rail automatically; the user can still manually collapse
   // the full sidebar at >=1120px via the toggle button.
-  const sidebarCollapsed = shellMode === 'rail' || (shellMode === 'full' && collapsed);
+  const sidebarCollapsed = shellMode === 'rail' || (shellMode === 'full' && manualCollapse);
 
   return (
     <div style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -58,9 +67,15 @@ export function AppShell() {
 
         {route === 'library' ? (
           <LibraryScreen
-            onToggleSidebar={() => setCollapsed((v) => !v)}
+            onToggleSidebar={() => setSidebarCollapsed(!manualCollapse)}
             onOpenPhoto={setOpenPhotoId}
           />
+        ) : route === 'settings' ? (
+          /* settings-screen AC2: the fifth destination's real screen (Slice 2). */
+          <SettingsScreen />
+        ) : route === 'sources' ? (
+          /* settings-screen AC16: the fourth destination becomes the real source manager. */
+          <SourcesScreen />
         ) : (
           <PlaceholderScreen route={route} />
         )}
@@ -72,6 +87,9 @@ export function AppShell() {
             onStepTo={setOpenPhotoId}
           />
         ) : null}
+
+        {/* D11: Forget/Change confirmations render bottom-center inside the shell. */}
+        <ToastHost />
 
         {shellMode === 'mobile' ? (
           <AppTabBar route={route} onRoute={handleRoute} iconOnly={isNarrowMobile(viewportWidth)} />

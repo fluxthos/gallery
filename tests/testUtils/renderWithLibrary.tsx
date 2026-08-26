@@ -1,6 +1,8 @@
 import { render, act } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { PhotoLibraryProvider } from '../../src/photo-source/PhotoLibraryContext';
+import { SettingsProvider } from '../../src/settings/SettingsContext';
+import { ToastProvider } from '../../src/app/ToastHost';
 import { createMockPhotoSource, defaultAssets } from '../../src/photo-source/mockPhotoSource';
 import { createNoopCache } from '../../src/storage/types';
 import type { PhotoAsset, PhotoSource } from '../../src/photo-source/types';
@@ -18,7 +20,9 @@ async function flushMicrotasks(hops = 6): Promise<void> {
 
 /**
  * Shared test harness for anything that reads from usePhotoLibrary() (App shell, LibraryScreen,
- * ViewerScreen). Wraps `render()` with a `<PhotoLibraryProvider source={...}>`, defaulting to a
+ * ViewerScreen) — and, since the settings-screen feature, anything reading useSettings()
+ * (AppShell's sidebar persistence, LibraryScreen's density). Wraps `render()` with a
+ * `<PhotoLibraryProvider source={...}>` plus a `<SettingsProvider>`, defaulting to a
  * mock source pre-granted and pre-populated so screens render their "ready" state without every
  * test having to drive the access-request flow first.
  *
@@ -47,7 +51,9 @@ export async function renderWithLibrary(
   }
   const result = render(
     <PhotoLibraryProvider source={source} cache={cache}>
-      {ui}
+      <ToastProvider>
+        <SettingsProvider>{ui}</SettingsProvider>
+      </ToastProvider>
     </PhotoLibraryProvider>,
   );
   await act(async () => {

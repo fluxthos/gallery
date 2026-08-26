@@ -26,7 +26,7 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const ICONS = [
   'arrow-left', 'battery-full', 'check', 'chevron-down', 'chevron-left', 'chevron-right',
   'cloud', 'cloud-check', 'cloud-off', 'cloud-upload', 'copy', 'crop', 'download', 'eraser',
-  'eye', 'folder', 'folder-plus', 'grid-2x2', 'grid-3x3', 'hard-drive', 'heart', 'image',
+  'eye', 'folder', 'folder-plus', 'folder-x', 'grid-2x2', 'grid-3x3', 'hard-drive', 'heart', 'image',
   'images', 'info', 'lock', 'mail', 'maximize', 'minus', 'more-horizontal', 'more-vertical',
   'palette', 'panel-left', 'pause', 'plus', 'redo-2', 'refresh-cw', 'rotate-ccw', 'rotate-cw',
   'rows-3', 'search', 'settings', 'share-2', 'shield-check', 'signal', 'sliders-horizontal',

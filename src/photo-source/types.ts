@@ -29,6 +29,18 @@ export interface PhotoSourcePermissionState {
   canRequest: boolean;
 }
 
+/**
+ * Names what is currently configured WITHOUT exposing channel internals to UI code
+ * (settings-screen D6/D8): the Sources screen labels its row from this instead of reaching into
+ * each channel's own persistence. Null = nothing configured/granted right now.
+ */
+export interface SourceDescriptor {
+  /** Human-facing name — folder basename, directory-handle name, or a device label. */
+  name: string;
+  /** Absolute path on channels where the source is a filesystem path (desktop). */
+  path?: string;
+}
+
 export type PhotoSourceChannel = 'tauri-desktop' | 'tauri-android' | 'tauri-ios' | 'browser';
 
 /**
@@ -77,6 +89,12 @@ export interface PhotoSource {
   requestAccess(): Promise<PhotoSourcePermissionState>;
   /** Re-checks a previously granted permission without prompting (AC18's queryPermission/requestPermission re-grant model), where the channel supports it. */
   queryAccess(): Promise<PhotoSourcePermissionState>;
+  /**
+   * Describes the currently-configured source, or null when none is configured/granted this
+   * session. OPTIONAL + additive (settings-screen): implementations with no persistent notion of
+   * "configured" may omit it; callers must treat it as possibly undefined and possibly null.
+   */
+  describeSource?(): Promise<SourceDescriptor | null>;
   list(options?: PhotoListOptions): Promise<PhotoAsset[]>;
   thumbnail(id: string, maxDimensionPx: number): Promise<Blob>;
   read(id: string): Promise<Blob>;
