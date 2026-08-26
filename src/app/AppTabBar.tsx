@@ -20,6 +20,9 @@ export function AppTabBar({ route, onRoute, iconOnly }: AppTabBarProps) {
           { value: 'favourites', label: 'Favourites', icon: 'star' },
           { value: 'albums', label: 'Albums', icon: 'folder' },
           { value: 'sources', label: 'Sources', icon: 'cloud' },
+          // settings-screen AC1/OQ3: the gear takes the fifth slot (TabBar contract allows 3–5);
+          // the existing iconOnly behavior under 320px needs no special casing for it.
+          { value: 'settings', label: 'Settings', icon: 'settings' },
         ]}
       />
     </div>

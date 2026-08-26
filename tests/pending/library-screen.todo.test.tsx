@@ -82,9 +82,9 @@ describe('LibraryScreen (spec.md AC3-AC6, AC12, AC16)', () => {
     await renderWithLibrary(<LibraryScreen onToggleSidebar={noop} onOpenPhoto={noop} />, {
       assets: buildPhotoFixture(),
     });
-    expect(screen.getByRole('tab', { name: 'Small tiles' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Medium tiles' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Large tiles' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Small tiles' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Medium tiles' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Large tiles' })).toBeInTheDocument();
   });
 
   it('AC3: grid gap follows density (8px default / 3px dense / 16px album cards)', () => {
@@ -192,7 +192,7 @@ describe('LibraryScreen (spec.md AC3-AC6, AC12, AC16)', () => {
       );
       // Doesn't crash at any documented breakpoint, and the density switch (desktop/tablet-only
       // per LibraryScreen.tsx's shellMode check) only appears at >=768px.
-      const densitySwitch = screen.queryByRole('tab', { name: 'Medium tiles' });
+      const densitySwitch = screen.queryByRole('radio', { name: 'Medium tiles' });
       if (width < 768) expect(densitySwitch).not.toBeInTheDocument();
       else expect(densitySwitch).toBeInTheDocument();
       unmount();

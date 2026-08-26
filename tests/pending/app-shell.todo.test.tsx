@@ -29,7 +29,7 @@ describe('App shell (spec.md AC1-AC2)', () => {
     expect(screen.getByRole('button', { name: 'Sources' })).toBeInTheDocument();
   });
 
-  it('AC1: Favourites/Albums/Sources route to a "not built yet" placeholder, not a broken link', async () => {
+  it('AC1: Favourites/Albums route to a "not built yet" placeholder, not a broken link', async () => {
     setViewportWidth(1440);
     await renderWithLibrary(<AppShell />, { assets: buildPhotoFixture() });
     fireEvent.click(screen.getByRole('button', { name: 'Favourites' }));
@@ -38,8 +38,8 @@ describe('App shell (spec.md AC1-AC2)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Albums' }));
     expect(screen.getByText('Albums is not built yet')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Sources' }));
-    expect(screen.getByText('Sources is not built yet')).toBeInTheDocument();
+    // Sources left the placeholder set in the settings-screen feature (its AC16 turns the
+    // destination into the real source manager; its own todo suite covers that screen).
   });
 
   it('AC2: sidebar collapses to the 64px icon rail at the documented breakpoint and expands back', async () => {

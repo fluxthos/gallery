@@ -1,4 +1,4 @@
-import type { PhotoAsset, PhotoListOptions, PhotoSource, PhotoSourcePermissionState } from './types';
+import type { PhotoAsset, PhotoListOptions, PhotoSource, PhotoSourcePermissionState, SourceDescriptor } from './types';
 import { createBatchFlusher } from './batchFlush';
 
 /**
@@ -65,6 +65,12 @@ class TauriIosSource implements PhotoSource {
     const { invoke } = await import('@tauri-apps/api/core');
     const granted = await invoke<boolean>('plugin:ios-photos|authorization_status');
     return { granted, canRequest: true };
+  }
+
+  /** settings-screen D8: the device IS the source on this channel — one whole-library
+   * authorization, not a per-folder configuration, so the descriptor is static. */
+  async describeSource(): Promise<SourceDescriptor | null> {
+    return { name: 'Device photos' };
   }
 
   async list(options?: PhotoListOptions): Promise<PhotoAsset[]> {

@@ -57,6 +57,9 @@ export function AppSidebar({ route, onRoute, collapsed, photoCount }: AppSidebar
         {item('favourites', 'star', 'Favourites')}
         {item('albums', 'folder', 'Albums')}
         {item('sources', 'cloud', 'Sources')}
+        {/* settings-screen AC1/ux-design §2: the gear is the last row of the group — no count,
+         * no endSlot; reads cleanly as a 40px icon in the collapsed rail. */}
+        {item('settings', 'settings', 'Settings')}
       </div>
     </GlassPanel>
   );

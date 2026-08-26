@@ -21,7 +21,7 @@ const STATUS = {
 };
 
 export function CloudSourceRow({
-  provider = 'device', name, meta, status, statusLabel, action, glass = false,
+  provider = 'device', name, meta, status, statusLabel, statusIcon, action, glass = false,
   onClick, className = '', style, ...rest
 }) {
   const mark = MARKS[provider] || MARKS.device;
@@ -38,7 +38,7 @@ export function CloudSourceRow({
         {meta ? <span className="lm-source__meta">{meta}</span> : null}
       </span>
       <span className="lm-source__end">
-        {st ? <Badge tone={st.tone} icon={st.icon}>{statusLabel || st.label}</Badge> : null}
+        {st ? <Badge tone={st.tone} icon={statusIcon || st.icon}>{statusLabel || st.label}</Badge> : null}
         {action}
       </span>
     </div>

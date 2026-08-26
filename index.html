@@ -34,6 +34,32 @@
         -webkit-font-smoothing: antialiased;
       }
     </style>
+    <script>
+      /* AC10 pre-paint theme boot (settings-screen tech-plan D2). Runs synchronously during head
+       * parse — before the module bundle, the PWA registration, and any content paint — so a
+       * returning user never sees a flash of the wrong theme. Reads the same namespaced key the
+       * SettingsProvider persists and computes the identical combined data-theme value
+       * (src/settings/theme.ts is the shared spec; jsdom never executes this script, so
+       * tests/pending/settings-screen.todo.test.tsx pins it structurally, canvas-reset style).
+       * Classic+Light leaves the attribute absent; any storage/parse failure falls through to the
+       * guarded default boot (Classic + OS-resolved light), never a broken page. */
+      (function () {
+        try {
+          var raw = localStorage.getItem('fluxgallery.settings.appearance');
+          var appearance = raw ? JSON.parse(raw) : null;
+          var style = appearance && appearance.style === 'editorial' ? 'editorial' : '';
+          var mode =
+            appearance && appearance.mode === 'dark' ? 'dark'
+            : appearance && appearance.mode === 'light' ? 'light'
+            : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark'
+            : 'light';
+          var theme = ((style ? style + ' ' : '') + (mode === 'dark' ? 'dark' : '')).trim();
+          if (theme) document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          /* Storage unavailable or corrupt JSON — boot defaults silently. */
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

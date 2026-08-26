@@ -1,4 +1,4 @@
-import type { PhotoAsset, PhotoListOptions, PhotoSource, PhotoSourcePermissionState } from './types';
+import type { PhotoAsset, PhotoListOptions, PhotoSource, PhotoSourcePermissionState, SourceDescriptor } from './types';
 import { createBatchFlusher } from './batchFlush';
 import { isSupportedMediaFile, isRawFile, isHeicFile, isVideoFile } from './supportedFormats';
 
@@ -49,6 +49,12 @@ function joinPath(dir: string, name: string): string {
   return dir.endsWith('/') || dir.endsWith('\\') ? `${dir}${name}` : `${dir}${separator}${name}`;
 }
 
+/** Last path segment for display, on either separator (settings-screen D8's row naming). */
+function basename(path: string): string {
+  const segments = path.split(/[\\/]/).filter(Boolean);
+  return segments[segments.length - 1] ?? path;
+}
+
 class TauriDesktopSource implements PhotoSource {
   readonly channel = 'tauri-desktop' as const;
   private libraryPath: string | null = getStoredPath();
@@ -79,6 +85,13 @@ class TauriDesktopSource implements PhotoSource {
       // out of a status check.
       return { granted: false, canRequest: true };
     }
+  }
+
+  /** settings-screen D8: names the configured source for the Sources row without the screen
+   * reaching into this channel's localStorage key. Null before any pick. */
+  async describeSource(): Promise<SourceDescriptor | null> {
+    if (!this.libraryPath) return null;
+    return { name: basename(this.libraryPath), path: this.libraryPath };
   }
 
   async list(options?: PhotoListOptions): Promise<PhotoAsset[]> {

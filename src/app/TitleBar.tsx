@@ -6,6 +6,7 @@ const SCREEN_LABELS: Record<string, string> = {
   favourites: 'Favourites',
   albums: 'Albums',
   sources: 'Sources',
+  settings: 'Settings',
 };
 
 /**

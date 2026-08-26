@@ -12,6 +12,9 @@ export interface CloudSourceRowProps {
   status?: 'connected' | 'syncing' | 'paused' | 'error' | 'off';
   /** Overrides the default status wording. */
   statusLabel?: string;
+  /** Overrides the default status badge icon (settings-screen: folder-x for "Folder not found",
+   * triangle-alert for "Needs attention" — status text stays the disambiguator). */
+  statusIcon?: string;
   /** Trailing control — usually a Button or IconButton. */
   action?: ReactNode;
   glass?: boolean;

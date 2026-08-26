@@ -11,17 +11,13 @@ const COPY: Record<string, { title: string; body: string; icon: string }> = {
     body: 'Grouping photos into albums will show them here once this screen ships.',
     icon: 'folder',
   },
-  sources: {
-    title: 'Sources is not built yet',
-    body: 'Connecting cloud storage will show up here once this screen ships.',
-    icon: 'cloud',
-  },
 };
 
 /**
- * AC1: Favourites/Albums/Sources route to a "not built yet" placeholder, not a broken link.
- * Content voice (AC13): names the next step / states the fact plainly, no failure framing, no
- * exclamation marks, sentence case.
+ * AC1: Favourites/Albums route to a "not built yet" placeholder, not a broken link (Sources
+ * became a real screen in the settings-screen feature — D10/AC16). Content voice (AC13): names
+ * the next step / states the fact plainly, no failure framing, no exclamation marks, sentence
+ * case.
  *
  * Spec D9 (app-wide): informational states are flat and centered — no card chrome. The single
  * container below is the mockups' `.flat-center` pattern (mockups.html:230): flex column,
@@ -33,7 +29,7 @@ const COPY: Record<string, { title: string; body: string; icon: string }> = {
  * a 444px box — see FLAT_CENTER in LibraryScreen.tsx for the full rationale.
  */
 export function PlaceholderScreen({ route }: { route: string }) {
-  const copy = COPY[route] ?? COPY.sources;
+  const copy = COPY[route] ?? COPY.favourites;
   return (
     <div
       style={{

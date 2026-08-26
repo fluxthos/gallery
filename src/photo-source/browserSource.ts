@@ -1,4 +1,4 @@
-import type { PhotoAsset, PhotoListOptions, PhotoSource, PhotoSourcePermissionState } from './types';
+import type { PhotoAsset, PhotoListOptions, PhotoSource, PhotoSourcePermissionState, SourceDescriptor } from './types';
 import { createBatchFlusher } from './batchFlush';
 import { isSupportedMediaFile, isRawFile, isHeicFile, isVideoFile } from './supportedFormats';
 
@@ -190,6 +190,17 @@ class FileSystemAccessSource implements PhotoSource {
     return { granted: false, canRequest: true };
   }
 
+  /** settings-screen D8: the directory handle carries its own display name; null before any
+   * successful pick. A persisted-but-lapsed handle still NAMES the configured source (the
+   * Sources screen's "Folder not found" row needs a real name) — but this method never restores
+   * it into active use: naming must never pop a permission dialog, and queryAccess() keeps its
+   * own silent re-grant path. */
+  async describeSource(): Promise<SourceDescriptor | null> {
+    if (this.handle) return { name: this.handle.name };
+    const persisted = await loadHandle().catch(() => null);
+    return persisted ? { name: persisted.name } : null;
+  }
+
   async list(options?: PhotoListOptions): Promise<PhotoAsset[]> {
     if (!this.handle) throw new Error('Access not granted — call requestAccess() first');
     const assets: PhotoAsset[] = [];
@@ -268,6 +279,12 @@ class ManualPickerSource implements PhotoSource {
 
   async queryAccess(): Promise<PhotoSourcePermissionState> {
     return { granted: this.granted, canRequest: false };
+  }
+
+  /** settings-screen D8: a manual pick exists only within the session that made it — null on
+   * every fresh visit (AC19's re-select-each-session register). */
+  async describeSource(): Promise<SourceDescriptor | null> {
+    return this.granted ? { name: 'Chosen photos' } : null;
   }
 
   async list(options?: PhotoListOptions): Promise<PhotoAsset[]> {
