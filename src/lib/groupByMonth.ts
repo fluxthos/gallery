@@ -26,8 +26,14 @@ export function groupPhotosByMonth(photos: PhotoAsset[]): MonthGroup[] {
       month: 'long',
       year: 'numeric',
     });
+    // Newest first; ties broken by id so the order is a pure function of the photo set. A plain
+    // stable sort would preserve Map-insertion (= batch arrival) order for equal timestamps,
+    // which varies between scan merges and churns row content that did not actually change
+    // (DEF-2 follow-through, investigation 2026-08-25-relaunch-and-thumbnails).
     const photosNewestFirst = [...groupPhotos].sort(
-      (a, b) => new Date(b.dateTaken).getTime() - new Date(a.dateTaken).getTime(),
+      (a, b) =>
+        new Date(b.dateTaken).getTime() - new Date(a.dateTaken).getTime() ||
+        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
     );
     return { key, label, photos: photosNewestFirst };
   });

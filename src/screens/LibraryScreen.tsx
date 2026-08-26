@@ -48,15 +48,27 @@ const FLAT_CENTER: CSSProperties = {
 const FLAT_CENTER_TEXT: CSSProperties = { maxWidth: '100%', overflowWrap: 'break-word' };
 
 type VirtualRow =
-  | { kind: 'header'; month: MonthGroup }
-  | { kind: 'photos'; month: MonthGroup; photos: PhotoAsset[] };
+  | { key: string; kind: 'header'; month: MonthGroup }
+  | { key: string; kind: 'photos'; month: MonthGroup; photos: PhotoAsset[] };
 
-function buildVirtualRows(months: MonthGroup[], columnsPerRow: number): VirtualRow[] {
+/** Builds the virtualized rows with STABLE content-derived keys (DEF-2, investigation
+ * 2026-08-25-relaunch-and-thumbnails). Batch merges during a scan insert rows and shift every
+ * downstream index; keys derived from position made react-virtual treat those shifts as new rows,
+ * remounting tiles mid-load and cancelling ~93% of in-flight thumbnail loads. Identity now comes
+ * from WHAT a row holds — header rows from their month key, photo rows from month + first photo
+ * id + length — so unaffected rows keep their React identity across any merge. */
+export function buildVirtualRows(months: MonthGroup[], columnsPerRow: number): VirtualRow[] {
   const rows: VirtualRow[] = [];
   for (const month of months) {
-    rows.push({ kind: 'header', month });
+    rows.push({ key: `header:${month.key}`, kind: 'header', month });
     for (let i = 0; i < month.photos.length; i += columnsPerRow) {
-      rows.push({ kind: 'photos', month, photos: month.photos.slice(i, i + columnsPerRow) });
+      const slice = month.photos.slice(i, i + columnsPerRow);
+      rows.push({
+        key: `photos:${month.key}:${slice[0]?.id ?? 'empty'}:${slice.length}`,
+        kind: 'photos',
+        month,
+        photos: slice,
+      });
     }
   }
   return rows;
@@ -106,6 +118,9 @@ export function LibraryScreen({ onToggleSidebar, onOpenPhoto }: LibraryScreenPro
     count: virtualRows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: (index) => (virtualRows[index]?.kind === 'header' ? HEADER_ROW_HEIGHT : tileWidth + gap),
+    getItemKey: (index) => virtualRows[index]?.key ?? `index:${index}`,
+    // VirtualItem.key (and therefore each rendered row's React key) comes from getItemKey —
+    // content-derived, so batch merges stop churning tile identity mid-load (DEF-2).
     overscan: 4,
   });
 

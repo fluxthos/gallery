@@ -4,9 +4,6 @@ import type { PhotoAsset, PhotoSource, PhotoSourcePermissionState } from './type
 import { getPhotoSource } from './index';
 import { getMetadataCache } from '../storage';
 import type { PhotoMetadataCache } from '../storage/types';
-// ===== BEGIN Yaga probe p2 helper (investigation 2026-08-25-relaunch-and-thumbnails; strip via debug-strip.sh) ===== // DEBUG:2026-08-25-relaunch-and-thumbnails
-function yagaLog(probe: string, data: Record<string, unknown>): void { const line = JSON.stringify({ probe, ...data, t: Date.now() }); try { console.log(`[YAGA] ${line}`); } catch { /* noop */ } try { void fetch('http://127.0.0.1:60141/log', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ msg: line }) }).catch(() => {}); } catch { /* noop */ } } // DEBUG:2026-08-25-relaunch-and-thumbnails
-// ===== END Yaga probe p2 helper ===== // DEBUG:2026-08-25-relaunch-and-thumbnails
 
 export type PhotoLibraryStatus = 'idle' | 'requesting' | 'loading' | 'ready' | 'error';
 
@@ -101,26 +98,33 @@ export function PhotoLibraryProvider({ children, source: sourceOverride, cache: 
     [source, cache, setPhotos],
   );
 
-  // On mount: paint cached metadata immediately if any exists (A4), check whether access already
-  // exists (AC18 — a returning visit restoring a persisted, already-granted handle should not
-  // re-prompt), and re-scan for a fresh result if so.
+  // On mount: resolve access FIRST (AC18 — a returning visit restoring a persisted,
+  // already-granted handle should not re-prompt), and only then paint cached metadata (A4).
+  // Order matters (DEF-1, investigation 2026-08-25-relaunch-and-thumbnails): the old code read
+  // the cache before the access check and painted it unconditionally, so a warm start whose fs
+  // scope lapsed (Tauri v2's dialog-granted runtime scope is session-scoped → granted:false)
+  // rendered the cached count beside the AccessPrompt over an empty grid. A prompt state must
+  // always render over an empty library — count, grid, and prompt agree.
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
     (async () => {
+      const state = await source.queryAccess();
+      if (cancelled) return;
+      setAccess(state);
+      if (!state.granted) {
+        return;
+      }
+      // Granted: paint the cache now (stale-while-revalidate — the grid restores instantly while
+      // load() re-scans beneath it), then refresh from the live scan whose result is
+      // authoritative.
       const cached = await cache.getAll().catch(() => []);
-      yagaLog('p2.cachePaint', { cachedLen: cached.length }); // DEBUG:2026-08-25-relaunch-and-thumbnails
       if (cancelled) return;
       if (cached.length > 0) {
         setPhotos(cached);
         setStatus('ready');
       }
-      const state = await source.queryAccess();
-      yagaLog('p2.accessResult', { granted: state.granted, canRequest: state.canRequest }); // DEBUG:2026-08-25-relaunch-and-thumbnails
-      if (cancelled) return;
-      setAccess(state);
-      if (state.granted) await load(controller);
-      yagaLog('p2.branch', { took: state.granted ? 'load-started' : 'prompt-no-load' }); // DEBUG:2026-08-25-relaunch-and-thumbnails
+      await load(controller);
     })();
     return () => {
       cancelled = true;
@@ -134,7 +138,6 @@ export function PhotoLibraryProvider({ children, source: sourceOverride, cache: 
     setError(null);
     try {
       const state = await source.requestAccess();
-      yagaLog('p2.requestAccess.result', { granted: state.granted }); // DEBUG:2026-08-25-relaunch-and-thumbnails
       setAccess(state);
       if (state.granted) {
         const controller = new AbortController();
