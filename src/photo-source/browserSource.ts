@@ -109,15 +109,23 @@ async function walkForAssets(
   scannedRef: { count: number },
   out: PhotoAsset[],
   batcher: ReturnType<typeof createBatchFlusher>,
+  fileHandleCache: Map<string, FileSystemFileHandle>,
 ): Promise<void> {
   for await (const [name, entry] of dir.entries()) {
     if (options?.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     if (entry.kind === 'directory' && depth < MAX_WALK_DEPTH) {
-      await walkForAssets(entry as WicgDirectoryHandle, depth + 1, options, scannedRef, out, batcher);
+      await walkForAssets(entry as WicgDirectoryHandle, depth + 1, options, scannedRef, out, batcher, fileHandleCache);
       continue;
     }
     if (entry.kind !== 'file' || !isSupportedMediaFile(name)) continue;
-    const file = await (entry as FileSystemFileHandle).getFile();
+    const fileHandle = entry as FileSystemFileHandle;
+    // Fix A.3 (investigation 2026-08-26-thumbnails-recurrence): the handle is in hand during the
+    // walk — bank it so later thumbnail()/read() calls resolve from this map instead of re-walking
+    // the whole tree per uncached id (Yaga measured that per-id O(folder) walk competing with the
+    // running scan was a primary aggravator). Keys match resolveFileHandle()'s derivation: the
+    // bare filename, which is also asset ids' first `::`-separated segment.
+    fileHandleCache.set(name, fileHandle);
+    const file = await fileHandle.getFile();
     const asset = assetFromFile(name, file);
     out.push(asset);
     // A9 (spec.md AC21): progressive delivery while the walk runs — see batchFlush.ts.
@@ -159,6 +167,12 @@ class FileSystemAccessSource implements PhotoSource {
       return { granted: false, canRequest: true };
     }
     this.handle = handle as WicgDirectoryHandle;
+    // Fix A.3: the cached file handles belong to the PREVIOUS directory (same-named files under a
+    // different folder are different files) — drop them whenever a fresh pick replaces the root.
+    // The cache is intentionally NOT cleared at scan end any more: within one granted directory,
+    // FileSystemFileHandles stay valid across rescans, and keeping them is exactly what stops the
+    // per-id re-walk from competing with the running scan.
+    this.fileHandleCache.clear();
     // A persistence failure (quota, private browsing, IndexedDB disabled) must not undo a grant
     // the user already made — this session still works, it just won't be remembered for the
     // next one, which is strictly better than reporting a successful pick as a denial.
@@ -207,10 +221,11 @@ class FileSystemAccessSource implements PhotoSource {
     // A9 (spec.md AC21): batched delivery during the walk; `assets` stays the complete
     // authoritative array this method resolves with.
     const batcher = createBatchFlusher(options?.onBatch);
-    await walkForAssets(this.handle, 0, options, { count: 0 }, assets, batcher);
+    await walkForAssets(this.handle, 0, options, { count: 0 }, assets, batcher, this.fileHandleCache);
     // A9 remainder flush (skipped on abort — the walk throws past this line in that case).
     batcher.flush();
-    this.fileHandleCache.clear();
+    // Fix A.3: no cache clear here — scan-end clearing used to throw away every handle the walk
+    // had just banked, guaranteeing each tile's first thumbnail() re-walked the tree mid-scan.
     return assets;
   }
 

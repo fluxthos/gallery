@@ -224,6 +224,47 @@ describe('PhotoSource contract: browser channel (File System Access API)', () =>
     expect(state.granted).toBe(false);
   });
 
+  // Fix A.3 (investigation 2026-08-26-thumbnails-recurrence): list() used to CLEAR the file
+  // handle cache at scan end, so every tile's first thumbnail() re-walked the whole directory
+  // per uncached id — an O(folder) walk competing with the running scan (Yaga's pA2 evidence).
+  // The walk now banks each media file's handle as it goes and nothing clears them at scan end.
+  it('A.3 fix: handles banked during list() serve thumbnail()/read() without a directory re-walk', async () => {
+    // Count how many times the fake directory is iterated at all.
+    let entriesCalls = 0;
+    const handle = makeFakeDirectoryHandle(files);
+    const originalEntries = handle.entries.bind(handle);
+    Object.defineProperty(handle, 'entries', {
+      value: async function* countingEntries() {
+        entriesCalls += 1;
+        yield* originalEntries();
+      },
+    });
+    (window as unknown as { showDirectoryPicker: unknown }).showDirectoryPicker = vi.fn().mockResolvedValue(handle);
+
+    const source = createBrowserSource();
+    await source.requestAccess();
+
+    const assets = await source.list();
+    const walksAfterScan = entriesCalls;
+    expect(walksAfterScan).toBeGreaterThan(0); // sanity: the scan itself walked once
+
+    // Every discovered asset's thumbnail resolves from the banked cache — zero extra iterations.
+    for (const asset of assets) {
+      await expect(source.thumbnail(asset.id, 320)).resolves.toBeInstanceOf(Blob);
+    }
+    expect(entriesCalls).toBe(walksAfterScan);
+
+    // read() shares the same cache.
+    await expect(source.read(assets[0].id)).resolves.toBeInstanceOf(Blob);
+    expect(entriesCalls).toBe(walksAfterScan);
+
+    // A SECOND full scan still walks (that is its job) but re-banking keeps serving afterwards…
+    await source.list({ signal: undefined });
+    expect(entriesCalls).toBe(walksAfterScan + 1);
+    await expect(source.thumbnail(assets[0].id, 320)).resolves.toBeInstanceOf(Blob);
+    expect(entriesCalls).toBe(walksAfterScan + 1);
+  });
+
   // NOT covered above, deliberately: restoring a handle from IndexedDB across a brand-new
   // FileSystemAccessSource instance (simulating an app restart). Real `FileSystemDirectoryHandle`
   // objects are structured-cloneable as a browser-native special case (documented on MDN); a

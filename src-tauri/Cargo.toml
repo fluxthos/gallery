@@ -1,6 +1,6 @@
 [package]
 name = "flux-gallery"
-version = "0.3.4"
+version = "0.3.5"
 description = "Browse and view the photos already on your device."
 authors = ["Flux Gallery"]
 edition = "2021"

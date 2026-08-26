@@ -60,4 +60,67 @@ describe('groupPhotosByMonth', () => {
   it('returns an empty array for an empty library', () => {
     expect(groupPhotosByMonth([])).toEqual([]);
   });
+
+  // Fix A.4 (investigation 2026-08-26-thumbnails-recurrence): mid-scan merges used the full
+  // newest-first sort, so every newly discovered photo INSERTED at its sorted position and
+  // re-keyed the already-painted rows behind it — remounting their tiles and cancelling their
+  // in-flight thumbnail loads (~97% of loads cancelled per Yaga's measurement). appendStable
+  // keeps arrival order WITHIN a month so new photos append at the end; the authoritative sort
+  // applies once the scan settles (flag off).
+
+  it('appendStable: preserves batch-arrival order within a month even against date order', () => {
+    const groups = groupPhotosByMonth(
+      [
+        photo('arrived-1st-oldest', '2026-07-01T09:00:00Z'),
+        photo('arrived-2nd-middle', '2026-07-15T09:00:00Z'),
+        photo('arrived-3rd-newest', '2026-07-28T09:00:00Z'),
+      ],
+      { appendStable: true },
+    );
+    expect(groups[0].photos.map((p) => p.id)).toEqual([
+      'arrived-1st-oldest',
+      'arrived-2nd-middle',
+      'arrived-3rd-newest',
+    ]);
+  });
+
+  it('appendStable: months themselves still order newest-first (header rows never churn)', () => {
+    const groups = groupPhotosByMonth(
+      [
+        photo('old', '2026-01-01T09:00:00Z'),
+        photo('new', '2026-07-28T09:00:00Z'),
+        photo('mid', '2026-04-01T09:00:00Z'),
+      ],
+      { appendStable: true },
+    );
+    expect(groups.map((g) => g.key)).toEqual(['2026-07', '2026-04', '2026-01']);
+  });
+
+  it('appendStable: appends into EXISTING months at the end across successive merges (already-painted rows keep position)', () => {
+    const firstMerge = [photo('m1-a', '2026-06-10T09:00:00Z'), photo('m1-b', '2026-06-11T09:00:00Z')];
+    const afterSecondMerge = [...firstMerge, photo('m2-late-discovery', '2026-06-28T09:00:00Z'), photo('m2-july', '2026-07-02T09:00:00Z')];
+    const before = groupPhotosByMonth(firstMerge, { appendStable: true });
+    const after = groupPhotosByMonth(afterSecondMerge, { appendStable: true });
+    const juneBefore = before.find((g) => g.key === '2026-06')!.photos.map((p) => p.id);
+    const juneAfter = after.find((g) => g.key === '2026-06')!.photos.map((p) => p.id);
+    // Every previously-painted June row keeps its exact position; the newcomer appended.
+    expect(juneAfter.slice(0, juneBefore.length)).toEqual(juneBefore);
+    expect(juneAfter).toContain('m2-late-discovery');
+  });
+
+  it('settled mode (default) still sorts newest-first after an append-stable scan', () => {
+    const scannedArrivalOrder = [
+      photo('arrived-1st-oldest', '2026-07-01T09:00:00Z'),
+      photo('arrived-2nd-newest', '2026-07-28T09:00:00Z'),
+      photo('arrived-3rd-middle', '2026-07-15T09:00:00Z'),
+    ];
+    const midScan = groupPhotosByMonth(scannedArrivalOrder, { appendStable: true });
+    const settled = groupPhotosByMonth(scannedArrivalOrder);
+    expect(midScan[0].photos.map((p) => p.id)).not.toEqual(settled[0].photos.map((p) => p.id));
+    expect(settled[0].photos.map((p) => p.id)).toEqual([
+      'arrived-2nd-newest',
+      'arrived-3rd-middle',
+      'arrived-1st-oldest',
+    ]);
+  });
 });

@@ -10,7 +10,24 @@ export interface MonthGroup {
   photos: PhotoAsset[];
 }
 
-export function groupPhotosByMonth(photos: PhotoAsset[]): MonthGroup[] {
+export interface GroupByMonthOptions {
+  /**
+   * Fix A.4 (investigation 2026-08-26-thumbnails-recurrence; UX decision approved by the
+   * coordinator on 2026-08-26): while a scan is RUNNING, keep each month's rows in batch-arrival
+   * order — newly discovered photos append to the END of their month instead of being inserted at
+   * their sorted position mid-scan. The full newest-first-within-month sort is a pure function of
+   * the settled photo set, so every merge that shifted an already-painted photo's position also
+   * re-keyed its row (`photos:<month>:<firstId>:<length>`), remounted the tile, and cancelled its
+   * in-flight thumbnail load — Yaga measured ~97% of loads cancelled this way for the whole scan.
+   * Appending touches only the last partial row of one month, so already-painted rows keep their
+   * keys (and their React identity) until the scan settles and the authoritative sort applies.
+   * Months themselves stay newest-first in both modes: header rows are keyed by month alone and
+   * never churn on photo arrival.
+   */
+  appendStable?: boolean;
+}
+
+export function groupPhotosByMonth(photos: PhotoAsset[], options?: GroupByMonthOptions): MonthGroup[] {
   const byKey = new Map<string, PhotoAsset[]>();
   for (const photo of photos) {
     const date = new Date(photo.dateTaken);
@@ -26,6 +43,10 @@ export function groupPhotosByMonth(photos: PhotoAsset[]): MonthGroup[] {
       month: 'long',
       year: 'numeric',
     });
+    if (options?.appendStable) {
+      // Mid-scan: keep arrival order untouched — see GroupByMonthOptions.appendStable.
+      return { key, label, photos: [...groupPhotos] };
+    }
     // Newest first; ties broken by id so the order is a pure function of the photo set. A plain
     // stable sort would preserve Map-insertion (= batch arrival) order for equal timestamps,
     // which varies between scan merges and churns row content that did not actually change

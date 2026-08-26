@@ -75,6 +75,28 @@ export function buildVirtualRows(months: MonthGroup[], columnsPerRow: number): V
   return rows;
 }
 
+/**
+ * Fix B (investigation 2026-08-26-thumbnails-recurrence, DEF-B): decides whether the pinned month
+ * bar above the scroller renders at all, and for which month. The old code took
+ * `virtualItems[0]` — but overscan can place that row ABOVE the viewport top, so the bar could pin
+ * a month whose own header row was also visible at the top of the grid: the same label painted
+ * twice, stacked (the reported duplicate). The rule now is visibility: scan the rendered window
+ * for the first row whose bottom edge (`end`) extends past the scroll position, i.e. the topmost
+ * actually-visible row. If that row is a header, the header IS the section label — no bar (this
+ * is what kills the duplicate at every section boundary). If it is a photo row, its month pins
+ * into the bar exactly as before.
+ */
+export function resolvePinnedMonth(
+  rows: VirtualRow[],
+  items: ReadonlyArray<{ index: number; end: number }>,
+  scrollTop: number,
+): MonthGroup | null {
+  const firstVisible = items.find((item) => item.end > scrollTop);
+  if (!firstVisible) return null;
+  const row = rows[firstVisible.index];
+  return row && row.kind === 'photos' ? row.month : null;
+}
+
 export interface LibraryScreenProps {
   onToggleSidebar: () => void;
   onOpenPhoto: (id: string) => void;
@@ -114,7 +136,13 @@ export function LibraryScreen({ onToggleSidebar, onOpenPhoto }: LibraryScreenPro
   const columnsPerRow = computeColumnsPerRow(containerWidth, tileMin, gap);
   const tileWidth = computeTileWidth(containerWidth, columnsPerRow, gap);
 
-  const months = useMemo(() => groupPhotosByMonth(photos), [photos]);
+  // Fix A.4: while a scan is running, months keep batch-arrival order (new photos append to the
+  // end of their month — no mid-scan insertion sort, so painted rows never re-key); the full
+  // newest-first sort applies once the scan settles and status leaves 'loading'.
+  const months = useMemo(
+    () => groupPhotosByMonth(photos, { appendStable: status === 'loading' }),
+    [photos, status],
+  );
   const virtualRows = useMemo(() => buildVirtualRows(months, columnsPerRow), [months, columnsPerRow]);
   const allPhotoIdsInOrder = useMemo(() => months.flatMap((m) => m.photos.map((p) => p.id)), [months]);
 
@@ -211,7 +239,7 @@ export function LibraryScreen({ onToggleSidebar, onOpenPhoto }: LibraryScreenPro
   }
 
   const virtualItems = rowVirtualizer.getVirtualItems();
-  const pinnedMonth = virtualItems.length > 0 ? virtualRows[virtualItems[0].index]?.month : months[0];
+  const pinnedMonth = resolvePinnedMonth(virtualRows, virtualItems, scrollRef.current?.scrollTop ?? 0);
 
   return (
     <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>

@@ -178,3 +178,72 @@ describe('PhotoLibraryProvider cache paint is gated on access (DEF-1)', () => {
     });
   });
 });
+
+// Fix A.2 (investigation 2026-08-26-thumbnails-recurrence): scan entry points used to mint their
+// own AbortController and never cancel predecessors — Yaga measured nine overlapping list()
+// calls racing through one session (runtime.jsonl :191-202), each merging batches into shared
+// state long after its result was obsolete. Every entry point now routes through one controller
+// ref that aborts the previous scan before starting the next.
+describe('PhotoLibraryProvider single scan controller (fix A.2)', () => {
+  it('starting a second load aborts the first scan instead of racing it', async () => {
+    await resetDb('flux-gallery-metadata-cache');
+    const cache = createIndexedDbCache();
+    const base = createMockPhotoSource([asset('fresh-1', 'fresh1.jpg')]);
+    await base.requestAccess();
+
+    const signals: AbortSignal[] = [];
+    let releaseFirstScan!: () => void;
+    const firstScanGate = new Promise<void>((resolve) => {
+      releaseFirstScan = resolve;
+    });
+    const source: PhotoSource = {
+      ...base,
+      list(options) {
+        if (options?.signal) signals.push(options.signal);
+        // First caller parks on the gate (a slow folder walk); later callers behave normally.
+        if (signals.length === 1) return firstScanGate.then(() => base.list(options));
+        return base.list(options);
+      },
+    };
+
+    // Holder object so TypeScript does not narrow the probe's snapshot to `null` (assignments
+    // happen inside the component closure, which control-flow analysis cannot see through).
+    const libRef: { current: ReturnType<typeof usePhotoLibrary> | null } = { current: null };
+    function Probe() {
+      libRef.current = usePhotoLibrary();
+      return null;
+    }
+    render(
+      <PhotoLibraryProvider source={source} cache={cache}>
+        <Probe />
+      </PhotoLibraryProvider>,
+    );
+
+    // The mount-restore scan starts and parks mid-walk.
+    await waitFor(() => expect(signals.length).toBe(1));
+    expect(signals[0].aborted).toBe(false);
+
+    // A second entry point (requestAccess — the Sources screen's pick flow) kicks its own scan.
+    await act(async () => {
+      await libRef.current!.requestAccess();
+    });
+
+    // The first scan was aborted BEFORE the second began — exactly one live scan at any time…
+    expect(signals[0].aborted).toBe(true);
+    expect(signals.length).toBe(2);
+    expect(signals[1].aborted).toBe(false);
+    // …and the app settles on the SECOND scan's authoritative result with no error state.
+    await waitFor(() => {
+      expect(libRef.current?.status).toBe('ready');
+      expect(libRef.current?.photos.map((a) => a.id)).toEqual(['fresh-1']);
+    });
+    // Housekeeping: release the parked first scan so nothing dangles past the test. Its result
+    // must be ignored (aborted), never painted.
+    releaseFirstScan();
+    await act(async () => {
+      await flushMicrotasks();
+    });
+    expect(libRef.current?.photos.map((a) => a.id)).toEqual(['fresh-1']);
+    expect(libRef.current?.status).toBe('ready');
+  });
+});
