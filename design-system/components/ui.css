@@ -201,7 +201,7 @@
 .lm-nav__end{font:var(--type-mono-sm);color:var(--text-faint);font-variant-numeric:tabular-nums}
 .lm-nav.is-active{background:var(--surface-selected);color:var(--text-accent);font-weight:var(--fw-semibold)}
 .lm-nav.is-active .lm-nav__end{color:var(--text-accent)}
-.lm-nav--collapsed{justify-content:center;padding:0;width:40px}
+.lm-nav--collapsed{justify-content:center;padding:0;width:100%}
 .lm-nav--indent{padding-left:var(--space-8)}
 
 /* ---------------- Toolbar ---------------- */

@@ -1,6 +1,9 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { screen, fireEvent, cleanup, act, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { screen, fireEvent, render, cleanup, act, within } from '@testing-library/react';
 import { AppShell } from '../../src/App';
+import { NavItem } from 'design-system';
 import { renderWithLibrary, buildPhotoFixture } from '../testUtils/renderWithLibrary';
 
 // Converted from it.todo() stubs as the real app shell landed (Cmok, core-photo-library build).
@@ -92,5 +95,43 @@ describe('App shell (spec.md AC1-AC2)', () => {
     // Text children clamp to the container so long single-line spans wrap instead of overflowing.
     expect(title.style.maxWidth).toBe('100%');
     expect(title.style.overflowWrap).toBe('break-word');
+  });
+});
+
+describe('Collapsed nav rail (rail-fix round, 2026-08-26)', () => {
+  // User-reported defect: in the 768–1119px icon rail the nav glyphs sat off-centre with dead
+  // space to the right, and read small. Root cause: `.lm-nav--collapsed` overrode the base row's
+  // `width:100%` with a hardcoded 40px — inside the rail's 48px inner width
+  // (--sidebar-w-collapsed 64 minus 2×8 padding) flex-column cross-start alignment parked the
+  // button against the left edge — while NavItem rendered its glyph at the expanded variant's
+  // size={17}. jsdom does no layout, so these pins assert the structural preconditions: the rule
+  // spans the full inner width and the collapsed glyph is sized up.
+  const uiCss = () =>
+    readFileSync(resolve(process.cwd(), 'design-system/components/ui.css'), 'utf-8');
+
+  afterEach(() => cleanup());
+
+  it('structural pin: .lm-nav--collapsed keeps centering but carries width:100%, never a fixed px width', () => {
+    const rule = uiCss().match(/\.lm-nav--collapsed\{([^}]*)\}/);
+    expect(rule).toBeTruthy();
+    expect(rule![1]).toMatch(/justify-content:center/);
+    expect(rule![1]).toMatch(/width:100%/);
+    // The regression this guards: consumers size the rail (--sidebar-w-collapsed), not the
+    // button — re-hardcoding any px width here reintroduces the off-centre row.
+    expect(rule![1]).not.toMatch(/width:\d+px/);
+  });
+
+  it('collapsed NavItem renders its icon span at 20×20; expanded stays 17×17', () => {
+    const { container, rerender } = render(<NavItem icon="image" label="Favourites" collapsed />);
+    const icon = container.querySelector('.lm-icon') as HTMLElement;
+    // Icon sets its box inline (`style={{width: size, height: size}}`), so jsdom can assert the
+    // rendered values without layout.
+    expect(icon.style.width).toBe('20px');
+    expect(icon.style.height).toBe('20px');
+
+    rerender(<NavItem icon="image" label="Favourites" />);
+    const expandedIcon = container.querySelector('.lm-icon') as HTMLElement;
+    expect(expandedIcon.style.width).toBe('17px');
+    expect(expandedIcon.style.height).toBe('17px');
   });
 });

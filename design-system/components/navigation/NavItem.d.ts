@@ -8,7 +8,7 @@ export interface NavItemProps {
   /** Trailing count, right-aligned in mono figures. */
   count?: number | string;
   active?: boolean;
-  /** Icon-only 40px form for the collapsed rail. */
+  /** Icon-only, full-rail-width form for the collapsed rail. */
   collapsed?: boolean;
   /** Nested child row (a folder inside a source). */
   indent?: boolean;

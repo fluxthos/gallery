@@ -19,7 +19,7 @@ export function NavItem({
       style={style}
       {...rest}
     >
-      {icon ? <Icon name={icon} size={17} /> : null}
+      {icon ? <Icon name={icon} size={collapsed ? 20 : 17} /> : null}
       {collapsed ? null : <span className="lm-nav__label">{label}</span>}
       {!collapsed && count != null ? <span className="lm-nav__end">{count}</span> : null}
       {!collapsed ? endSlot : null}
