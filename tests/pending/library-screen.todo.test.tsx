@@ -210,3 +210,86 @@ describe('LibraryScreen (spec.md AC3-AC6, AC12, AC16)', () => {
     expect(renderedTiles.length).toBeLessThan(bigLibrary.length);
   });
 });
+
+// Pixel-audit round (2026-08-26): mobile-shell branches must match ui_kits/gallery-mobile
+// (MobileApp.jsx) — no dead sidebar toggle, kit scroll gutters, selection pill above the TabBar.
+describe('LibraryScreen mobile shell (pixel audit P2.3/P2.4/P2.5)', () => {
+  beforeEach(() => {
+    stubElementSize(390, 800);
+  });
+
+  afterEach(() => {
+    cleanup();
+    setViewportWidth(1024);
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it('P2.3: hides the sidebar toggle on mobile — App.tsx renders no sidebar below 768px, so it would be a dead control', async () => {
+    setViewportWidth(390);
+    await renderWithLibrary(<LibraryScreen onToggleSidebar={noop} onOpenPhoto={noop} />, {
+      assets: buildPhotoFixture(),
+    });
+    expect(screen.queryByRole('button', { name: 'Toggle sidebar' })).not.toBeInTheDocument();
+
+    setViewportWidth(1200);
+    cleanup();
+    await renderWithLibrary(<LibraryScreen onToggleSidebar={noop} onOpenPhoto={noop} />, {
+      assets: buildPhotoFixture(),
+    });
+    expect(screen.getByRole('button', { name: 'Toggle sidebar' })).toBeInTheDocument();
+  });
+
+  it('P2.4: grid gutters follow the shell — 10/10/96 narrow, 12/14/104 regular mobile, desktop gutter otherwise', async () => {
+    // jsdom normalizes the padding shorthand unpredictably (may echo 3 or 4 values; a var()
+    // value survives verbatim in cssText but empties the longhands), so read the raw declaration
+    // back out of cssText and normalize it through CSS's own 1-4 value expansion rules.
+    function declaredPadding(el: HTMLElement): string[] {
+      const match = el.style.cssText.match(/padding:\s*([^;]+);/);
+      const tokens = (match?.[1] ?? '').trim().split(/\s+/);
+      const [top, right = top, bottom = top, left = right] = tokens;
+      return [top, right, bottom, left];
+    }
+
+    async function paddingAt(width: number): Promise<string[]> {
+      setViewportWidth(width);
+      const { unmount } = await renderWithLibrary(
+        <LibraryScreen onToggleSidebar={noop} onOpenPhoto={noop} />,
+        { assets: buildPhotoFixture() },
+      );
+      const padding = declaredPadding(screen.getByRole('grid', { name: 'Photo library' }) as HTMLElement);
+      unmount();
+      cleanup();
+      return padding;
+    }
+
+    // [top, right, bottom, left]
+    expect(await paddingAt(320)).toEqual(['10px', '10px', '96px', '10px']); // folded/narrow mobile (<340px)
+    expect(await paddingAt(390)).toEqual(['12px', '14px', '104px', '14px']); // regular mobile
+    expect(await paddingAt(900)).toEqual(['0', 'var(--gutter-desktop)', '96px', 'var(--gutter-desktop)']); // rail
+    expect(await paddingAt(1440)).toEqual(['0', 'var(--gutter-desktop)', '96px', 'var(--gutter-desktop)']); // desktop
+  });
+
+  it('P2.5: selection pill rides above the floating TabBar on mobile; desktop keeps the centered float', async () => {
+    setViewportWidth(390);
+    await renderWithLibrary(<LibraryScreen onToggleSidebar={noop} onOpenPhoto={noop} />, {
+      assets: buildPhotoFixture(),
+    });
+    fireEvent.click(screen.getAllByRole('button', { name: /IMG_/ })[0], { ctrlKey: true });
+    const mobilePill = screen.getByText(/selected/).parentElement as HTMLElement;
+    expect(mobilePill.style.left).toBe('12px');
+    expect(mobilePill.style.right).toBe('12px');
+    expect(mobilePill.style.bottom).toBe('84px');
+
+    cleanup();
+    setViewportWidth(1200);
+    await renderWithLibrary(<LibraryScreen onToggleSidebar={noop} onOpenPhoto={noop} />, {
+      assets: buildPhotoFixture(),
+    });
+    fireEvent.click(screen.getAllByRole('button', { name: /IMG_/ })[0], { ctrlKey: true });
+    const desktopPill = screen.getByText(/selected/).parentElement as HTMLElement;
+    expect(desktopPill.style.left).toBe('50%');
+    expect(desktopPill.style.transform).toBe('translateX(-50%)');
+    expect(desktopPill.style.bottom).toBe('24px');
+  });
+});

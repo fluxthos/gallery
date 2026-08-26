@@ -5,6 +5,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="manifest" href="/manifest.json" />
     <title>Flux Gallery</title>
+    <style>
+      /* Canvas reset — mirrors both design-system kit entry points
+       * (ui_kits/gallery-desktop/index.html, ui_kits/gallery-mobile/index.html): without it the
+       * app paints on browser defaults (8px body margin, transparent background, Times New Roman).
+       * No app-level CSS file exists; src/main.tsx imports only design-system/styles.css, which
+       * carries no body rules.
+       *
+       * #root MUST be in the height chain: App.tsx's root div is height:'100%', which resolves
+       * against #root — without this it collapses to content height and the shell floats as a
+       * ~300px strip (TabBar near the top, states "centered" in a sliver). The kits' demo-only
+       * `width/height/overflow` on body is intentionally not copied — the real app sizes to its
+       * viewport. */
+      html,
+      body,
+      #root {
+        height: 100%;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        font-family: var(--font-sans);
+        color: var(--text-primary);
+        background: var(--bg-canvas);
+        background-image: var(--bg-mesh);
+        -webkit-font-smoothing: antialiased;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

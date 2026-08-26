@@ -12,3 +12,27 @@ import 'fake-indexeddb/auto';
 if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = function scrollIntoView() {};
 }
+
+// jsdom has no Worker implementation either. src/thumbnail/yagaProbes.ts (Yaga's authorized
+// instrumentation, investigation 2026-08-25-relaunch-and-thumbnails) subclasses window.Worker at
+// module load, so under vitest `class ... extends undefined` threw "Class extends value undefined"
+// and every suite transitively importing the thumbnail chain died at collection. This minimal
+// inert stub exists only so that module-load subclassing works — no project code may rely on it
+// doing anything: suites that exercise worker behaviour mock at a higher level and simply
+// overwrite this global when they do. Guarded, so real browsers/Tauri (which have Worker) are
+// untouched.
+if (typeof window !== 'undefined' && !window.Worker) {
+  class StubWorker {
+    onmessage: ((ev: MessageEvent) => void) | null = null;
+    onerror: ((ev: ErrorEvent) => void) | null = null;
+    onmessageerror: ((ev: MessageEvent) => void) | null = null;
+    postMessage(): void {}
+    terminate(): void {}
+    addEventListener(): void {}
+    removeEventListener(): void {}
+    dispatchEvent(): boolean {
+      return false;
+    }
+  }
+  (window as unknown as { Worker: unknown }).Worker = StubWorker;
+}

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Badge, Button, GlassPanel, Icon, IconButton, SegmentedControl, Toolbar } from 'design-system';
 import { usePhotoLibrary } from '../photo-source/PhotoLibraryContext';
 import { groupPhotosByMonth } from '../lib/groupByMonth';
 import type { MonthGroup } from '../lib/groupByMonth';
 import { computeColumnsPerRow, computeTileWidth } from '../lib/gridColumns';
-import { useShellMode, useViewportWidth } from '../lib/breakpoint';
+import { isNarrowMobile, useShellMode, useViewportWidth } from '../lib/breakpoint';
 import { getTileMinPx, getGridGapPx } from '../lib/tileSize';
 import type { DesktopDensity } from '../lib/tileSize';
 import { formatCount } from '../lib/assertContentVoice';
@@ -15,6 +15,37 @@ import { PhotoGridTile } from './PhotoGridTile';
 import type { PhotoAsset } from '../photo-source/types';
 
 const HEADER_ROW_HEIGHT = 44;
+
+/** Spec D9 (app-wide): full-screen informational states are flat and centered — no card chrome.
+ * Single container implementing the mockups' `.flat-center` rule (mockups.html:230): flex column,
+ * centered both axes, no background/border/shadow; metrics via spacing tokens (--space-8 padding,
+ * --space-3 gap) matching the mockup's 32px/12px. PlaceholderScreen mirrors it — keep in sync.
+ *
+ * Sizing note (pixel-audit follow-up 2026-08-26): nothing in the app sets a global border-box, so
+ * the container must declare it explicitly AND compensate the max-width for its own padding —
+ * otherwise (content-box) the border box is viewport+64px on narrow shells and long lines clip
+ * past the right edge unwrapped. `calc(380px + 2*--space-8)` keeps the DESKTOP geometry exactly
+ * as Bagnik pinned it: 380px text column inside a 444px centered box. Text children carry
+ * `maxWidth: '100%'` so they wrap instead of overflowing regardless of intrinsic length. */
+const FLAT_CENTER: CSSProperties = {
+  flex: 1,
+  minWidth: 0,
+  boxSizing: 'border-box',
+  width: '100%',
+  maxWidth: 'calc(380px + 2 * var(--space-8))',
+  margin: '0 auto',
+  padding: 'var(--space-8)',
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  textAlign: 'center',
+  gap: 'var(--space-3)',
+};
+
+/** Clamps D9-state text children to their flat-center container so long lines wrap on narrow
+ * shells instead of spilling past the viewport (see FLAT_CENTER's sizing note). */
+const FLAT_CENTER_TEXT: CSSProperties = { maxWidth: '100%', overflowWrap: 'break-word' };
 
 type VirtualRow =
   | { kind: 'header'; month: MonthGroup }
@@ -40,6 +71,7 @@ export interface LibraryScreenProps {
 export function LibraryScreen({ onToggleSidebar, onOpenPhoto }: LibraryScreenProps) {
   const { source, access, photos, status, error, loadedCount, requestAccess } = usePhotoLibrary();
   const shellMode = useShellMode();
+  const mobileShell = shellMode === 'mobile';
   const viewportWidth = useViewportWidth();
   const [density, setDensity] = useState<DesktopDensity>('m');
   const [selection, setSelection] = useState<Record<string, true>>({});
@@ -165,9 +197,13 @@ export function LibraryScreen({ onToggleSidebar, onOpenPhoto }: LibraryScreenPro
   return (
     <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
       <Toolbar flush style={{ position: 'sticky', top: 0, zIndex: 3 }}>
-        <Toolbar.Group>
-          <IconButton icon="panel-left" label="Toggle sidebar" onClick={onToggleSidebar} />
-        </Toolbar.Group>
+        {/* Kit MobileApp.jsx MobileLibrary header has no sidebar toggle — on mobile the shell
+         * renders no sidebar at all (App.tsx), so the control would be dead. */}
+        {mobileShell ? null : (
+          <Toolbar.Group>
+            <IconButton icon="panel-left" label="Toggle sidebar" onClick={onToggleSidebar} />
+          </Toolbar.Group>
+        )}
         <span className="lm-toolbar__title">All photos</span>
         <Badge tone="neutral">{formatCount(photos.length)}</Badge>
         {status === 'loading' && photos.length > 0 ? (
@@ -204,26 +240,45 @@ export function LibraryScreen({ onToggleSidebar, onOpenPhoto }: LibraryScreenPro
           level="strong"
           padding="none"
           radius="var(--radius-pill)"
-          style={{
-            position: 'absolute',
-            left: '50%',
-            bottom: 24,
-            transform: 'translateX(-50%)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '8px 10px 8px 16px',
-            zIndex: 5,
-          }}
+          style={
+            mobileShell
+              ? {
+                  // Kit geometry (ui_kits/gallery-mobile/MobileApp.jsx:70-79): a full-width pill
+                  // riding above the floating TabBar (which occupies the bottom ~76px) instead of
+                  // the desktop centered float — tighter gap/padding, large hit-target icon
+                  // buttons, label-sm type.
+                  position: 'absolute',
+                  left: 12,
+                  right: 12,
+                  bottom: 84,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 2,
+                  padding: '6px 8px 6px 14px',
+                  zIndex: 6,
+                }
+              : {
+                  // Desktop/rail pill == kit ui_kits/gallery-desktop/LibraryScreen.jsx:49-60.
+                  position: 'absolute',
+                  left: '50%',
+                  bottom: 24,
+                  transform: 'translateX(-50%)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '8px 10px 8px 16px',
+                  zIndex: 5,
+                }
+          }
         >
-          <span style={{ font: 'var(--type-label-md)' }}>
+          <span style={{ font: mobileShell ? 'var(--type-label-sm)' : 'var(--type-label-md)' }}>
             {formatCount(selectedCount)} selected
           </span>
           <span style={{ width: 1, height: 20, background: 'var(--stroke)', margin: '0 6px' }} />
-          <IconButton icon="star" label="Favourite (not built yet)" disabled />
-          <IconButton icon="share-2" label="Share (not built yet)" disabled />
-          <IconButton icon="folder-plus" label="Add to album (not built yet)" disabled />
-          <IconButton icon="trash-2" label="Delete (not built yet)" disabled />
+          <IconButton icon="star" label="Favourite (not built yet)" disabled size={mobileShell ? 'lg' : undefined} />
+          <IconButton icon="share-2" label="Share (not built yet)" disabled size={mobileShell ? 'lg' : undefined} />
+          <IconButton icon="folder-plus" label="Add to album (not built yet)" disabled size={mobileShell ? 'lg' : undefined} />
+          <IconButton icon="trash-2" label="Delete (not built yet)" disabled size={mobileShell ? 'lg' : undefined} />
           <Button variant="ghost" size="sm" onClick={clearSelection}>
             Done
           </Button>
@@ -276,7 +331,19 @@ export function LibraryScreen({ onToggleSidebar, onOpenPhoto }: LibraryScreenPro
           tabIndex={0}
           onScroll={handleScroll}
           onKeyDown={handleGridKeyDown}
-          style={{ flex: 1, minHeight: 0, position: 'relative', padding: '0 var(--gutter-desktop) 96px' }}
+          style={{
+            flex: 1,
+            minHeight: 0,
+            position: 'relative',
+            // Grid gutters follow the shell (kit ui_kits/gallery-mobile/MobileApp.jsx:57): narrow
+            // folded phones get 10px sides, regular mobile 12/14px sides + 104px bottom clearance
+            // for the TabBar; desktop/rail keep the --gutter-desktop column rhythm.
+            padding: mobileShell
+              ? isNarrowMobile(viewportWidth)
+                ? '10px 10px 96px'
+                : '12px 14px 104px'
+              : '0 var(--gutter-desktop) 96px',
+          }}
         >
           <div style={{ height: rowVirtualizer.getTotalSize(), position: 'relative' }}>
             {virtualItems.map((virtualItem) => {
@@ -350,26 +417,13 @@ function AccessPrompt({
       ? "Choose your photos each time you visit — this browser can't remember the folder between sessions."
       : 'Choose a folder to browse the photos already on this device.';
   return (
-    <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <GlassPanel
-        level="soft"
-        padding="default"
-        style={{
-          maxWidth: 360,
-          textAlign: 'center',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 'var(--space-3)',
-        }}
-      >
-        <Icon name="images" size={24} style={{ color: 'var(--text-faint)' }} />
-        <span style={{ font: 'var(--type-title-sm)' }}>Browse the photos on this device</span>
-        <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>{body}</span>
-        <Button variant="primary" onClick={onRequestAccess}>
-          Choose a folder
-        </Button>
-      </GlassPanel>
+    <div style={FLAT_CENTER}>
+      <Icon name="images" size={24} style={{ color: 'var(--text-faint)' }} />
+      <span style={{ ...FLAT_CENTER_TEXT, font: 'var(--type-title-sm)' }}>Browse the photos on this device</span>
+      <span style={{ ...FLAT_CENTER_TEXT, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>{body}</span>
+      <Button variant="primary" onClick={onRequestAccess}>
+        Choose a folder
+      </Button>
     </div>
   );
 }
@@ -386,20 +440,14 @@ function LoadingState({ loadedCount }: { loadedCount: number }) {
 
 function ErrorState({ error, onRetry }: { error: string | null; onRetry: () => void }) {
   return (
-    <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <GlassPanel
-        level="soft"
-        padding="default"
-        style={{ maxWidth: 360, textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}
-      >
-        <span style={{ font: 'var(--type-title-sm)' }}>Photos did not load</span>
-        <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
-          {error ?? 'Something interrupted the scan of your photos.'}
-        </span>
-        <Button variant="secondary" onClick={onRetry}>
-          Try again
-        </Button>
-      </GlassPanel>
+    <div style={FLAT_CENTER}>
+      <span style={{ ...FLAT_CENTER_TEXT, font: 'var(--type-title-sm)' }}>Photos did not load</span>
+      <span style={{ ...FLAT_CENTER_TEXT, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
+        {error ?? 'Something interrupted the scan of your photos.'}
+      </span>
+      <Button variant="secondary" onClick={onRetry}>
+        Try again
+      </Button>
     </div>
   );
 }
@@ -411,26 +459,13 @@ function EmptyState({ onRequestAccess, channel }: { onRequestAccess: () => void;
       ? 'This folder has no photos. Choose a different one each time you visit.'
       : 'This folder has no photos. Choose a different folder to browse.';
   return (
-    <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <GlassPanel
-        level="soft"
-        padding="default"
-        style={{
-          maxWidth: 360,
-          textAlign: 'center',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 'var(--space-3)',
-        }}
-      >
-        <Icon name="images" size={24} style={{ color: 'var(--text-faint)' }} />
-        <span style={{ font: 'var(--type-title-sm)' }}>Nothing here yet</span>
-        <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>{body}</span>
-        <Button variant="secondary" onClick={onRequestAccess}>
-          Choose a different folder
-        </Button>
-      </GlassPanel>
+    <div style={FLAT_CENTER}>
+      <Icon name="images" size={24} style={{ color: 'var(--text-faint)' }} />
+      <span style={{ ...FLAT_CENTER_TEXT, font: 'var(--type-title-sm)' }}>Nothing here yet</span>
+      <span style={{ ...FLAT_CENTER_TEXT, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>{body}</span>
+      <Button variant="secondary" onClick={onRequestAccess}>
+        Choose a different folder
+      </Button>
     </div>
   );
 }

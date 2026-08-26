@@ -65,4 +65,32 @@ describe('App shell (spec.md AC1-AC2)', () => {
     expect(screen.queryByRole('button', { name: /All photos/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Library' })).toBeInTheDocument();
   });
+
+  it('spec D9: informational states render flat and centered — no glass card chrome', async () => {
+    setViewportWidth(1440);
+    await renderWithLibrary(<AppShell />, { assets: buildPhotoFixture() });
+    fireEvent.click(screen.getByRole('button', { name: 'Favourites' }));
+    // The placeholder container must be a plain centered box, not a GlassPanel: GlassPanel always
+    // carries the `lm-glass` class (hairline + shadow + backdrop blur), so its absence here is
+    // the regression guard for D9's "flat, no card chrome".
+    const title = screen.getByText('Favourites is not built yet');
+    const container = title.parentElement as HTMLElement;
+    expect(container).not.toHaveClass('lm-glass');
+    expect(container.style.display).toBe('flex');
+    expect(container.style.flexDirection).toBe('column');
+    expect(container.style.alignItems).toBe('center');
+    expect(container.style.justifyContent).toBe('center');
+
+    // Pixel-audit follow-up (2026-08-26): on narrow shells the flat-center text clipped past the
+    // right edge unwrapped — the container was content-box, so width:100% + the 32px paddings put
+    // its border box at viewport+64px. These structural guards pin the fix; jsdom does no layout,
+    // so the *rendered* wrap itself cannot be asserted here — box-sizing:border-box +
+    // padding-compensated max-width is what makes the border box fit the viewport while keeping
+    // desktop's exact 380px text column inside a 444px box.
+    expect(container.style.boxSizing).toBe('border-box');
+    expect(container.style.maxWidth).toBe('calc(380px + 2 * var(--space-8))');
+    // Text children clamp to the container so long single-line spans wrap instead of overflowing.
+    expect(title.style.maxWidth).toBe('100%');
+    expect(title.style.overflowWrap).toBe('break-word');
+  });
 });

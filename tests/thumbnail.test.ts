@@ -91,7 +91,17 @@ describe('resizeImage', () => {
 });
 
 describe('generateThumbnail (client)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('falls back to the same-thread resize path when Worker is unavailable (this test environment)', async () => {
+    // vitest.setup.ts installs an inert Worker stub on jsdom so the Yaga instrumentation
+    // (src/thumbnail/yagaProbes.ts, authorized side-loop) can subclass window.Worker at module
+    // load instead of dying on `class extends undefined`. This test's premise is Worker's
+    // ABSENCE — withdraw the stub for the duration of the call, exactly how the resizeImage
+    // suite above fakes the other browser globals jsdom lacks.
+    vi.stubGlobal('Worker', undefined);
     const source = new Blob(['fake-photo-bytes'], { type: 'image/jpeg' });
     const blob = await generateThumbnail(source, 220);
     // No createImageBitmap in jsdom either, so this exercises resizeImage's own fallback too —
