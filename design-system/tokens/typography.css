@@ -41,3 +41,27 @@
   --type-title-editorial:var(--fw-regular) var(--fs-22)/var(--lh-snug) var(--font-serif);
   --tracking-editorial:-.04em; /* @kind font */
 }
+
+/* Editorial theme ROLE overrides — measured/decided 2026-08-26 — chrome is frosted glass on the
+   source site (user UAT correction); headlines read serif. The first rebuild kept every ROLE
+   token on Manrope and offered serif only via the opt-in --type-*-editorial tokens above, which
+   almost nothing consumes — so headlines never visibly changed when the theme was applied. This
+   scope block (0,1,0, later in source than :root) retargets the standard title/display ROLES to
+   Fraunces (--font-serif) at the SAME sizes and leading as the base ladder: weight 500 for
+   titles, 400 for displays — the source's serif register. Body/label/caption stay Manrope;
+   mono stays JetBrains Mono; nothing outside this block changes face. Headline tracking takes
+   the register's character by pointing the tracking tokens the components actually consume
+   (ui.css's .lm-toolbar__title/.lm-sectionhead__title/.lm-album__title use --tracking-title)
+   at --tracking-editorial. The ~= match means "editorial dark" picks these up too — serif is a
+   property of the editorial STYLE axis, not of light/dark. The unscoped opt-in tokens above
+   remain for direct consults (SpecSheet section headers, WallGrid captions). */
+[data-theme~="editorial"]{
+  --type-display-xl:var(--fw-regular) var(--fs-60)/var(--lh-tight) var(--font-serif);
+  --type-display-lg:var(--fw-regular) var(--fs-44)/var(--lh-tight) var(--font-serif);
+  --type-display-md:var(--fw-regular) var(--fs-34)/var(--lh-snug) var(--font-serif);
+  --type-title-lg:var(--fw-medium) var(--fs-28)/var(--lh-snug) var(--font-serif);
+  --type-title-md:var(--fw-medium) var(--fs-22)/var(--lh-snug) var(--font-serif);
+  --type-title-sm:var(--fw-medium) var(--fs-18)/var(--lh-snug) var(--font-serif);
+  --tracking-display:var(--tracking-editorial);
+  --tracking-title:var(--tracking-editorial);
+}

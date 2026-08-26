@@ -36,17 +36,18 @@
   --checker:repeating-conic-gradient(#1D232C 0% 25%,#141922 0% 50%) 50%/16px 16px; /* @kind other */
 }
 
-/* Editorial scope — flat print precision: no backdrop blur, no soft shadow anywhere on UI
-   chrome. Zero-value shadows are written as `0 0 0 transparent`, NOT the keyword none:
+/* Editorial scope — measured/decided 2026-08-26 — chrome is frosted glass on the source site
+   (user UAT correction); headlines read serif. The first rebuild zeroed the blur ladder to make
+   its opaque surfaces honest; with colors.css's glass restored to translucent white/dark frost,
+   the BASE 12/20/32/48 ladder stays live (this block simply no longer redefines it) so
+   backdrop-filter actually blurs whatever slides beneath the chrome. Shadows STAY flat: the
+   source's glass carries no drop shadows anywhere on UI chrome — frost, not cards. Zero-value
+   shadows are written as `0 0 0 transparent`, NOT the keyword none:
    components/ui.css composes box-shadow lists (var(--shadow-glass),var(--shadow-inset-top))
    and `none` is only legal as a list's sole value — `none, none` would be invalid syntax.
    --shadow-media is deliberately excluded: it describes the photo's own elevation against
    its backdrop, not UI chrome, and has zero consumers in components/ui.css. */
 [data-theme~="editorial"]{
-  --blur-sm:0px; /* @kind other */
-  --blur-md:0px; /* @kind other */
-  --blur-lg:0px; /* @kind other */
-  --blur-xl:0px; /* @kind other */
   --shadow-xs:0 0 0 transparent;
   --shadow-sm:0 0 0 transparent;
   --shadow-md:0 0 0 transparent;
@@ -59,7 +60,8 @@
 /* Editorial ancestor + dark descendant: dark's own block above redefines exactly these seven
    shadow tokens on the Viewer/Editor's nested div, which would clobber editorial's inherited
    flattening there. This 0,2,0 rule reasserts it order-independently. Blur needs no
-   reassertion — dark never touches --blur-*, so editorial's zeroing inherits through. */
+   reassertion — neither dark nor this scope touches --blur-*, so the base frost ladder
+   inherits through unchanged. */
 [data-theme~="editorial"] [data-theme~="dark"]{
   --shadow-xs:0 0 0 transparent;
   --shadow-sm:0 0 0 transparent;

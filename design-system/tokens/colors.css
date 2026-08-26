@@ -137,11 +137,16 @@
 
 /* Editorial scope — museum-print register, rebuilt 2026-08-26 from measured luminagaleria.com
    material (guidelines/editorial-source-material.md): pure-white canvas, near-black ink text,
-   ink hairlines, opaque flat surfaces (glass collapsed to surfaces — see effects.css), and a
-   MONOCHROME accent: the source site's chrome carries no hue — its solid buttons are ink
-   (#111111) with white text, links are ink. Azure stays Classic/Dark only.
+   ink hairlines, and a MONOCHROME accent: the source site's chrome carries no hue — its solid
+   buttons are ink (#111111) with white text, links are ink. Azure stays Classic/Dark only.
    --surface-sunken moves to a neutral warm grey (the source's surfaces are achromatic; the
-   default theme's cool blue-grey cast read wrong on the pure-white canvas). */
+   default theme's cool blue-grey cast read wrong on the pure-white canvas).
+   Glass revision (measured/decided 2026-08-26 — chrome is frosted glass on the source site,
+   user UAT correction; headlines read serif): the first rebuild collapsed glass tokens to opaque
+   surfaces; UAT showed the real site's bars and floating chrome are translucent WHITE FROST over
+   the canvas, so the ladder returns to white alpha at the same strengths the default theme uses.
+   --glass-dim deliberately stays dark ink-alpha: it is only ever painted ON media, where a white
+   frost would wash the photograph out. Blur lives again behind these fills — see effects.css. */
 [data-theme~="editorial"]{
   /* #FFFFFF is starker than the default theme's cool-tinted --gray-50 canvas on purpose —
      measured: the source body background is pure white. */
@@ -162,21 +167,25 @@
   --surface-hover:rgba(20,20,19,.045);
   --surface-press:rgba(20,20,19,.09);
   --surface-selected:rgba(20,20,19,.07);
-  /* Glass collapse: every glass surface in components/ui.css reads these tokens only, so
-     collapsing them to opaque surface values flattens all glass with zero component changes.
-     backdrop-filter becomes blur(0px) via effects.css — a visual no-op behind an opaque fill. */
-  --glass-strong:var(--surface-1);
-  --glass:var(--surface-1);
-  --glass-soft:var(--surface-2);
-  --glass-dim:var(--gray-900);   /* on-media controls stay legible without blur */
+  /* Glass = frosted white chrome — measured/decided 2026-08-26 — chrome is frosted glass on the
+     source site (user UAT correction); headlines read serif. Same alpha ladder as the default
+     theme's glass (.74/.58/.42) over the pure-white canvas; every glass surface in
+     components/ui.css reads only these tokens, so the frost lands with zero component changes,
+     and effects.css keeps the base blur ladder live behind them. */
+  --glass-strong:rgba(255,255,255,.74);
+  --glass:rgba(255,255,255,.58);
+  --glass-soft:rgba(255,255,255,.42);
+  --glass-dim:var(--gray-900);   /* on-media controls stay dark ink-alpha, not white frost */
   /* Ink hairlines (D4b): the default theme's white/blue-grey glass-calibrated strokes are
-     invisible on an opaque white canvas. Ink-based, opacity scaled up from the base values
-     because there is no blur to soften an edge against. rgba(20,20,19,x) = #141413 at x. */
+     invisible on an opaque white canvas. Ink-based, opacity scaled up from the base values.
+     rgba(20,20,19,x) = #141413 at x. */
   --stroke-hairline:rgba(20,20,19,.14);
   --stroke:rgba(20,20,19,.22);
   --stroke-strong:rgba(20,20,19,.34);
-  --glass-stroke:rgba(20,20,19,.14);
-  --glass-stroke-outer:rgba(20,20,19,.08);
+  /* Glass edges sit against blurred content now that real frost is live, so they read quieter
+     than the flat-surface hairlines did — measured/decided 2026-08-26 (UAT correction). */
+  --glass-stroke:rgba(20,20,19,.10);
+  --glass-stroke-outer:rgba(20,20,19,.06);
   /* Monochrome accent — measured: the source's solid button is #111111 bg / white text and
      its links are ink. Hover/press walk the source's own grey ladder (#000 / #282828). */
   --accent:#111111;
@@ -197,18 +206,24 @@
    and its own light-on-dark strokes are intentionally left untouched so the media backdrop
    stays dark and legible. */
 [data-theme~="editorial"] [data-theme~="dark"]{
-  --glass-strong:var(--gray-800);
-  --glass:var(--gray-800);
-  --glass-soft:var(--gray-700);
+  /* Warm dark frost — measured/decided 2026-08-26 — chrome is frosted glass on the source site
+     (user UAT correction): the Viewer's nested dark chrome is translucent warm-dark over the
+     media backdrop instead of opaque slabs. Same alpha ladder as editorial's light frost.
+     --glass-dim stays near-opaque dark: on-media only. */
+  --glass-strong:rgba(27,26,25,.74);
+  --glass:rgba(27,26,25,.58);
+  --glass-soft:rgba(27,26,25,.42);
   --glass-dim:var(--gray-950);
 }
 
 /* Editorial × dark — curated combination, rebuilt 2026-08-26 (guidelines/editorial-source-
    material.md). The source site is light-only; its "dark" exists only over photography, so
    this scope is a curated EXTENSION from the same DNA: the ink itself becomes the canvas
-   (#141413), text turns paper-warm off-white, strokes go white-alpha, the accent inverts to
-   paper (the site's over-photo chrome — white controls on dark imagery), and the editorial
-   register (flat surfaces, sharp corners) carries over via the shared [editorial] blocks.
+   (#141413), text turns paper-warm off-white, strokes go white-alpha, and the accent inverts
+   to paper (the site's over-photo chrome — white controls on dark imagery). Glass revision,
+   measured/decided 2026-08-26 — chrome is frosted glass on the source site (user UAT
+   correction): this scope's chrome is warm dark FROST (rgba(27,26,25,…) — #1B1A19 at alpha)
+   instead of opaque surface slabs, with the base blur ladder live behind it (effects.css).
    Same-element selector (0,2,0) deterministically beats both single-scope 0,1,0 blocks for
    every token both redefine — this is what makes the app root's combined "editorial dark"
    value resolve without source-order accidents. The descendant block above still serves the
@@ -223,9 +238,11 @@
   --surface-hover:rgba(240,238,233,.06);
   --surface-press:rgba(240,238,233,.11);
   --surface-selected:rgba(240,238,233,.09);
-  --glass-strong:#1B1A19;
-  --glass:#1B1A19;
-  --glass-soft:#222120;
+  /* Warm dark frost — #1B1A19 / #222120 at the shared .74/.58/.42 ladder; --glass-dim stays
+     near-opaque dark (on-media only). */
+  --glass-strong:rgba(27,26,25,.74);
+  --glass:rgba(27,26,25,.58);
+  --glass-soft:rgba(27,26,25,.42);
   --glass-dim:rgba(10,10,9,.72);
   --glass-stroke:rgba(240,238,233,.16);
   --glass-stroke-outer:rgba(0,0,0,.44);
