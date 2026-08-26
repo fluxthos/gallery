@@ -1,10 +1,11 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { screen, fireEvent, cleanup, act, within } from '@testing-library/react';
-import { LibraryScreen } from '../../src/screens/LibraryScreen';
+import { LibraryScreen, buildVirtualRows } from '../../src/screens/LibraryScreen';
 import { checkContentVoice } from '../../src/lib/assertContentVoice';
+import type { MonthGroup } from '../../src/lib/groupByMonth';
 import { renderWithLibrary, buildPhotoFixture } from '../testUtils/renderWithLibrary';
 import { createMockPhotoSource } from '../../src/photo-source/mockPhotoSource';
-import type { PhotoAsset } from '../../src/photo-source/types';
+import type { PhotoAsset, PhotoListOptions, PhotoSource } from '../../src/photo-source/types';
 
 // Converted from it.todo() stubs as LibraryScreen landed (Cmok, core-photo-library build). See
 // tech-plan.md's AC-to-test mapping table for the original stub names these replace.
@@ -291,5 +292,189 @@ describe('LibraryScreen mobile shell (pixel audit P2.3/P2.4/P2.5)', () => {
     expect(desktopPill.style.left).toBe('50%');
     expect(desktopPill.style.transform).toBe('translateX(-50%)');
     expect(desktopPill.style.bottom).toBe('24px');
+  });
+});
+
+// DEF-2 regression coverage (investigation 2026-08-25-relaunch-and-thumbnails): batch merges
+// during a scan must not churn virtualized row identity — index-derived keys made every insert
+// remount all downstream tiles, cancelling ~93% of in-flight thumbnail loads. Row keys are now
+// content-derived; these tests pin both the key contract and its observable effect.
+
+function keyTestPhoto(id: string): PhotoAsset {
+  return {
+    id,
+    filename: `${id}.jpg`,
+    dateTaken: '2026-01-01T00:00:00Z',
+    widthPx: 1,
+    heightPx: 1,
+    isRaw: false,
+    isHeic: false,
+    isVideo: false,
+  };
+}
+
+function monthGroup(key: string, label: string, ids: string[]): MonthGroup {
+  return { key, label, photos: ids.map(keyTestPhoto) };
+}
+
+describe('buildVirtualRows stable keys (DEF-2)', () => {
+  it('keys header rows by month.key and photo rows by month.key + first id + row length', () => {
+    const months = [
+      monthGroup('2026-07', 'July 2026', ['j1', 'j2', 'j3', 'j4', 'j5']),
+      monthGroup('2026-06', 'June 2026', ['p1', 'p2', 'p3']),
+    ];
+    const rows = buildVirtualRows(months, 3);
+    expect(rows.map((r) => r.key)).toEqual([
+      'header:2026-07',
+      'photos:2026-07:j1:3',
+      'photos:2026-07:j4:2',
+      'header:2026-06',
+      'photos:2026-06:p1:3',
+    ]);
+  });
+
+  it('keeps every unaffected row keyed identically when a new month prepends and shifts all indices', () => {
+    const before = [
+      monthGroup('2026-07', 'July 2026', ['j1', 'j2', 'j3', 'j4', 'j5']),
+      monthGroup('2026-06', 'June 2026', ['p1', 'p2', 'p3']),
+    ];
+    // A scan merge delivering a new newest month prepends rows above EVERYTHING — under the old
+    // index-derived keys this shifted every downstream row identity.
+    const after = [monthGroup('2026-08', 'August 2026', ['a1', 'a2', 'a3']), ...before];
+
+    const keysBefore = buildVirtualRows(before, 3).map((r) => r.key);
+    const rowsAfter = buildVirtualRows(after, 3);
+    expect(rowsAfter.filter((r) => r.month.key !== '2026-08').map((r) => r.key)).toEqual(keysBefore);
+  });
+});
+
+/** Drains microtask hops like tests/testUtils/renderWithLibrary.tsx's helper (kept local). */
+async function flushMicrotasks(hops = 8): Promise<void> {
+  for (let i = 0; i < hops; i++) {
+    await Promise.resolve();
+  }
+}
+
+interface BatchingSource {
+  source: PhotoSource;
+  thumbCalls: string[];
+  deliverNext: () => void;
+}
+
+/** A PhotoSource whose scan delivers its results in caller-controlled batches, simulating the
+ * onBatch merge churn of a real folder walk. The returned promise from list() stays pending until
+ * every batch has been delivered (its union equals the final array, per the contract test). */
+function createBatchingSource(batches: PhotoAsset[][]): BatchingSource {
+  let granted = false;
+  let emit: ((index: number) => void) | null = null;
+  let nextIndex = 1;
+  const thumbCalls: string[] = [];
+  const source: PhotoSource = {
+    channel: 'browser',
+    async requestAccess() {
+      granted = true;
+      return { granted, canRequest: true };
+    },
+    async queryAccess() {
+      return { granted, canRequest: true };
+    },
+    list(options?: PhotoListOptions): Promise<PhotoAsset[]> {
+      return new Promise((resolve) => {
+        if (batches[0]) options?.onBatch?.(batches[0]);
+        emit = (index: number) => {
+          if (options?.signal?.aborted) return;
+          options?.onBatch?.(batches[index]);
+          if (index >= batches.length - 1) resolve(batches.flat());
+        };
+      });
+    },
+    async thumbnail(id: string): Promise<Blob> {
+      thumbCalls.push(id);
+      return new Blob([`thumbnail:${id}`], { type: 'image/jpeg' });
+    },
+    async read(id: string): Promise<Blob> {
+      return new Blob([`original:${id}`], { type: 'image/jpeg' });
+    },
+  };
+  return {
+    source,
+    thumbCalls,
+    deliverNext() {
+      emit?.(nextIndex);
+      nextIndex += 1;
+    },
+  };
+}
+
+/** June photos with descending dates so june-0 sorts first within its month after each merge. */
+function junePhoto(i: number): PhotoAsset {
+  return {
+    id: `june-${i}`,
+    filename: `IMG_JUNE_${String(i).padStart(3, '0')}.jpg`,
+    dateTaken: `2026-06-${String(28 - i).padStart(2, '0')}T10:00:00Z`,
+    widthPx: 4000,
+    heightPx: 3000,
+    isRaw: false,
+    isHeic: false,
+    isVideo: false,
+  };
+}
+
+describe('LibraryScreen batch merges keep tile identity (DEF-2)', () => {
+  beforeEach(() => {
+    stubElementSize(1200, 800);
+  });
+
+  it('does not remount already-present tiles nor re-run their thumbnail effects across an onBatch delivery', async () => {
+    const firstBatch = [
+      ...[0, 1, 2, 3, 4, 5, 6].map(junePhoto),
+      {
+        id: 'jan-0',
+        filename: 'IMG_JAN_000.jpg',
+        dateTaken: '2026-01-20T10:00:00Z',
+        widthPx: 4000,
+        heightPx: 3000,
+        isRaw: false,
+        isHeic: false,
+        isVideo: false,
+      },
+    ];
+    // A newer month arrives mid-scan and prepends itself above everything already painted.
+    const secondBatch = [0, 1, 2].map((i) => ({
+      id: `july-${i}`,
+      filename: `IMG_JULY_${String(i).padStart(3, '0')}.jpg`,
+      dateTaken: `2026-07-${String(20 - i).padStart(2, '0')}T10:00:00Z`,
+      widthPx: 4000,
+      heightPx: 3000,
+      isRaw: false,
+      isHeic: false,
+      isVideo: false,
+    }));
+    const batching = createBatchingSource([firstBatch, secondBatch]);
+
+    const { unmount } = await renderWithLibrary(
+      <LibraryScreen onToggleSidebar={noop} onOpenPhoto={noop} />,
+      { source: batching.source },
+    );
+
+    // The mid-scan grid is painting batch 1's rows; a June tile has started loading.
+    expect(screen.getAllByRole('button', { name: /IMG_JUNE_/ }).length).toBeGreaterThan(0);
+    const juneTileBefore = screen.getByRole('button', { name: /IMG_JUNE_000/ });
+    const thumbCallsForJune0 = batching.thumbCalls.filter((id) => id === 'june-0').length;
+    expect(thumbCallsForJune0).toBeGreaterThanOrEqual(1);
+
+    act(() => batching.deliverNext());
+    await act(async () => {
+      await flushMicrotasks();
+    });
+
+    // July arrived above June…
+    expect(screen.getAllByRole('button', { name: /IMG_JULY_/ }).length).toBeGreaterThan(0);
+    // …yet the June tile kept its DOM node (stable row key → no remount)…
+    expect(screen.getByRole('button', { name: /IMG_JUNE_000/ })).toBe(juneTileBefore);
+    // …and its thumbnail effect did not re-run for the same photo.
+    expect(batching.thumbCalls.filter((id) => id === 'june-0').length).toBe(thumbCallsForJune0);
+
+    unmount();
   });
 });

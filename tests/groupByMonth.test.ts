@@ -43,6 +43,15 @@ describe('groupPhotosByMonth', () => {
     expect(groups[0].photos.map((p) => p.id)).toEqual(['late', 'early']);
   });
 
+  it('breaks equal-timestamp ties deterministically by id — order is independent of arrival (batch merge) order (DEF-2)', () => {
+    const a = photo('aaa', '2026-07-14T09:00:00Z');
+    const b = photo('bbb', '2026-07-14T09:00:00Z');
+    const forward = groupPhotosByMonth([b, a]).flatMap((g) => g.photos.map((p) => p.id));
+    const backward = groupPhotosByMonth([a, b]).flatMap((g) => g.photos.map((p) => p.id));
+    expect(forward).toEqual(backward);
+    expect(forward).toEqual(['aaa', 'bbb']);
+  });
+
   it('renders a human-readable label per month', () => {
     const groups = groupPhotosByMonth([photo('a', '2026-07-14T09:00:00Z')]);
     expect(groups[0].label).toBe('July 2026');

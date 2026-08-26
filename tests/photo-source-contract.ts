@@ -116,10 +116,9 @@ export function testPhotoSourceContract(
     it('thumbnail() returns a Blob for a known asset id', async () => {
       const { source, knownAssetId } = factory();
       await source.requestAccess();
-      // vitest.setup.ts gives jsdom an inert Worker stub (so Yaga's authorized instrumentation
-      // can subclass window.Worker at module load). The browser channel's thumbnail() routes
-      // through src/thumbnail/client.ts, whose documented test-environment path requires
-      // Worker's ABSENCE — withdraw the stub for this call, as tests/thumbnail.test.ts does.
+      // The browser channel's thumbnail() routes through src/thumbnail/client.ts, whose
+      // documented test-environment path requires Worker's ABSENCE — pin that premise for
+      // this call, as tests/thumbnail.test.ts does.
       vi.stubGlobal('Worker', undefined);
       const blob = await source.thumbnail(knownAssetId, 220);
       expect(blob).toBeInstanceOf(Blob);
