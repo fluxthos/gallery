@@ -70,7 +70,9 @@ describe('Editorial theme new primitives (adapt-lumina-galeria-style)', () => {
     // Editorial scope redefines the ladder as ink strokes (#141413-based), visible on white.
     const block = editorialBlock(colorsCss());
     expect(block).toContain('--stroke-hairline:rgba(20,20,19,.14)');
-    expect(block).toContain('--glass-stroke:rgba(20,20,19,.14)');
+    // Glass edges went quieter (.10) when real frost returned — measured/decided 2026-08-26,
+    // see the glass-revision test below.
+    expect(block).toContain('--glass-stroke:rgba(20,20,19,.10)');
     // Zero regression: the DEFAULT theme keeps its own blue-grey glass-calibrated value...
     expect(colorsCss()).toContain('--stroke-hairline:rgba(18,23,30,.08)');
     // ...and the dark scope keeps light-on-dark strokes for the immersive viewer.
@@ -98,6 +100,80 @@ describe('Editorial theme new primitives (adapt-lumina-galeria-style)', () => {
     expect(css).toMatch(/\[data-theme~="editorial"\]\[data-theme~="dark"\]\{[^}]*--accent-contrast:#141413/);
     // The ancestor/descendant composition still serves the Viewer's nested dark element.
     expect(css).toContain('[data-theme~="editorial"] [data-theme~="dark"]');
+  });
+
+  it('Editorial glass revision (measured/decided 2026-08-26 — chrome is frosted glass on the source site, user UAT correction): light chrome is white frost again, on-media dim stays dark', () => {
+    const block = editorialBlock(colorsCss());
+    // White frost at the default theme's own strengths — NOT opaque surfaces.
+    expect(block).toContain('--glass-strong:rgba(255,255,255,.74)');
+    expect(block).toContain('--glass:rgba(255,255,255,.58)');
+    expect(block).toContain('--glass-soft:rgba(255,255,255,.42)');
+    // On-media controls keep dark ink-alpha (white frost would wash the photo out).
+    expect(block).toContain('--glass-dim:var(--gray-900)');
+    // Quieter ink edge lines now that they sit against blurred content.
+    expect(block).toContain('--glass-stroke:rgba(20,20,19,.10)');
+    expect(block).toContain('--glass-stroke-outer:rgba(20,20,19,.06)');
+    // The opaque collapse of the first rebuild is gone from the light scope entirely.
+    expect(block).not.toMatch(/--glass-(?:strong|soft):var\(--surface/);
+  });
+
+  it('Editorial glass revision 2026-08-26: warm dark frost in BOTH editorial-dark compositions; blur ladder restored while shadows stay flat (frost, not cards)', () => {
+    const css = colorsCss();
+    // Same-element combined block (the app root's "editorial dark" value)...
+    expect(css).toMatch(/\[data-theme~="editorial"\]\[data-theme~="dark"\]\{[^}]*--glass-strong:rgba\(27,26,25,\.74\)/);
+    expect(css).toMatch(/\[data-theme~="editorial"\]\[data-theme~="dark"\]\{[^}]*--glass:rgba\(27,26,25,\.58\)/);
+    expect(css).toMatch(/\[data-theme~="editorial"\]\[data-theme~="dark"\]\{[^}]*--glass-soft:rgba\(27,26,25,\.42\)/);
+    // ...and the ancestor/descendant block serving the Viewer's nested dark element — same frost.
+    expect(css).toMatch(/\[data-theme~="editorial"\] \[data-theme~="dark"\]\{[^}]*--glass-strong:rgba\(27,26,25,\.74\)/);
+    // On-media dim stays near-opaque dark in both blocks.
+    expect(css).toMatch(/\[data-theme~="editorial"\]\[data-theme~="dark"\]\{[^}]*--glass-dim:rgba\(10,10,9,\.72\)/);
+
+    const effectsCss = () =>
+      readFileSync(resolve(__dirname, '../../design-system/tokens/effects.css'), 'utf8');
+    const effects = effectsCss();
+    const block = effects.slice(
+      effects.indexOf('[data-theme~="editorial"]{'),
+      effects.indexOf('\n}', effects.indexOf('[data-theme~="editorial"]{')),
+    );
+    // Blur is no longer zeroed under editorial — the base :root ladder (12/20/32/48) inherits,
+    // which is what makes colors.css's frost actually blur what slides beneath it.
+    expect(block).not.toContain('--blur-sm');
+    expect(block).not.toContain('--blur-md');
+    expect(block).not.toContain('--blur-lg');
+    expect(block).not.toContain('--blur-xl');
+    expect(effects).toContain('--blur-sm:12px');
+    expect(effects).toContain('--blur-xl:48px');
+    // Shadows STAY flat: the source's glass has no drop shadows.
+    expect(block).toContain('--shadow-glass:0 0 0 transparent');
+    expect(block).toContain('--shadow-inset-top:0 0 0 transparent');
+    // The descendant reassertion keeps that flattening order-independent for the Viewer's
+    // nested dark div (which redefines all seven shadow tokens itself).
+    expect(effects).toMatch(/\[data-theme~="editorial"\] \[data-theme~="dark"\]\{[^}]*--shadow-glass:0 0 0 transparent/);
+  });
+
+  it('Editorial serif headline roles (measured/decided 2026-08-26 UAT correction): title/display ROLES go Fraunces under [editorial]; body/label/caption stay Manrope', () => {
+    const typographyCss = readFileSync(
+      resolve(__dirname, '../../design-system/tokens/typography.css'),
+      'utf8',
+    );
+    const start = typographyCss.indexOf('[data-theme~="editorial"]{');
+    expect(start).toBeGreaterThan(-1);
+    const block = typographyCss.slice(start, typographyCss.indexOf('\n}', start));
+    // Titles: weight 500, serif, SAME sizes as the base ladder.
+    expect(block).toContain('--type-title-lg:var(--fw-medium) var(--fs-28)/var(--lh-snug) var(--font-serif)');
+    expect(block).toContain('--type-title-md:var(--fw-medium) var(--fs-22)/var(--lh-snug) var(--font-serif)');
+    expect(block).toContain('--type-title-sm:var(--fw-medium) var(--fs-18)/var(--lh-snug) var(--font-serif)');
+    // Displays: weight 400, serif.
+    expect(block).toContain('--type-display-xl:var(--fw-regular) var(--fs-60)/var(--lh-tight) var(--font-serif)');
+    expect(block).toContain('--type-display-lg:var(--fw-regular) var(--fs-44)/var(--lh-tight) var(--font-serif)');
+    expect(block).toContain('--type-display-md:var(--fw-regular) var(--fs-34)/var(--lh-snug) var(--font-serif)');
+    // Headline tracking takes the register's character via the tracking tokens components consume.
+    expect(block).toContain('--tracking-display:var(--tracking-editorial)');
+    expect(block).toContain('--tracking-title:var(--tracking-editorial)');
+    // Zero regression: the DEFAULT role ladder stays sans at its original weights/sizes.
+    expect(typographyCss).toContain('--type-display-lg:var(--fw-extralight) var(--fs-44)/var(--lh-tight) var(--font-sans)');
+    expect(typographyCss).toContain('--type-title-sm:var(--fw-semibold) var(--fs-18)/var(--lh-snug) var(--font-sans)');
+    expect(typographyCss).toContain('--tracking-title:-.015em');
   });
 
   it('Editorial radius rebuild: the sharp ladder is 0px (measured — the source rounds nothing); pill anatomy survives', () => {
