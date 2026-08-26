@@ -65,6 +65,26 @@ export function PhotoLibraryProvider({ children, source: sourceOverride, cache: 
     setPhotosState(next);
   }, []);
 
+  // Fix A.2 (investigation 2026-08-26-thumbnails-recurrence): ONE scan at a time. Every scan entry
+  // point (mount restore, requestAccess, rescanAfterSourceChange) goes through here, which aborts
+  // whatever scan is still running before starting the next one. Yaga measured nine overlapping
+  // un-aborted list() calls racing through one session (runtime.jsonl :191-202) — each kept
+  // merging batches into shared state and burning IO long after its result was obsolete. Aborting
+  // is enough: load() checks `controller.signal.aborted` before every state write, so a superseded
+  // scan silently stops without ever touching `photos`/status.
+  const scanControllerRef = useRef<AbortController | null>(null);
+  const beginScan = useCallback((): AbortController => {
+    scanControllerRef.current?.abort();
+    const controller = new AbortController();
+    scanControllerRef.current = controller;
+    return controller;
+  }, []);
+  /** Unmount path only: drop the registration before aborting so a late beginScan() never adopts a dead controller. */
+  const endScan = useCallback((controller: AbortController) => {
+    if (scanControllerRef.current === controller) scanControllerRef.current = null;
+    controller.abort();
+  }, []);
+
   const load = useCallback(
     async (controller: AbortController) => {
       setStatus('loading');
@@ -114,7 +134,7 @@ export function PhotoLibraryProvider({ children, source: sourceOverride, cache: 
   // rendered the cached count beside the AccessPrompt over an empty grid. A prompt state must
   // always render over an empty library — count, grid, and prompt agree.
   useEffect(() => {
-    const controller = new AbortController();
+    const controller = beginScan();
     let cancelled = false;
     (async () => {
       const state = await source.queryAccess();
@@ -136,10 +156,9 @@ export function PhotoLibraryProvider({ children, source: sourceOverride, cache: 
     })();
     return () => {
       cancelled = true;
-      controller.abort();
+      endScan(controller);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [source, cache]);
+  }, [source, cache, load, beginScan, endScan]);
 
   // "The pick succeeded" and "the library finished loading" are different events: this resolves
   // once the picker/permission flow has answered and the context state reflects it, and kicks a
@@ -152,7 +171,7 @@ export function PhotoLibraryProvider({ children, source: sourceOverride, cache: 
       const state = await source.requestAccess();
       setAccess(state);
       if (state.granted) {
-        void load(new AbortController());
+        void load(beginScan());
       } else {
         setStatus('idle');
       }
@@ -160,7 +179,7 @@ export function PhotoLibraryProvider({ children, source: sourceOverride, cache: 
       setError(err instanceof Error ? err.message : String(err));
       setStatus('error');
     }
-  }, [source, load]);
+  }, [source, load, beginScan]);
 
   const forgetActiveSource = useCallback(async () => {
     // AC21: Forget invalidates the associated metadata cache (whole-cache clear is legitimate
@@ -182,9 +201,9 @@ export function PhotoLibraryProvider({ children, source: sourceOverride, cache: 
     void (async () => {
       await cache.clear().catch(() => {});
       setPhotos([]);
-      await load(new AbortController());
+      await load(beginScan());
     })();
-  }, [cache, load, setPhotos]);
+  }, [cache, load, beginScan, setPhotos]);
 
   const getPhotoById = useCallback((id: string) => photos.find((p) => p.id === id), [photos]);
 
