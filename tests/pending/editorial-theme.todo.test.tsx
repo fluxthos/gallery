@@ -77,6 +77,41 @@ describe('Editorial theme new primitives (adapt-lumina-galeria-style)', () => {
     expect(colorsCss()).toMatch(/\[data-theme~="dark"\]\{[^}]*--stroke-hairline:rgba\(255,255,255,\.09\)/);
   });
 
+  it('Editorial 2026-08-26 rebuild: monochrome ink accent, achromatic surfaces, measured from luminagaleria.com (guidelines/editorial-source-material.md)', () => {
+    const block = editorialBlock(colorsCss());
+    // The source site's chrome carries no hue: solid buttons are #111111/white, links are ink.
+    expect(block).toContain('--accent:#111111');
+    expect(block).toContain('--accent-contrast:#FFFFFF');
+    expect(block).toContain('--text-accent:#141413');
+    // Achromatic interaction tints and sunken step (no blue cast on the pure-white canvas).
+    expect(block).toContain('--surface-sunken:#EDEDEB');
+    expect(block).toContain('--surface-hover:rgba(20,20,19,.045)');
+    // Azure is NOT redefined here — it simply stops applying under editorial.
+    expect(block).not.toContain('--accent:var(--azure');
+  });
+
+  it('Editorial × dark curated combination: ink-as-canvas palette resolves on the app root\'s combined "editorial dark" value via a same-element 0,2,0 block', () => {
+    const css = colorsCss();
+    expect(css).toMatch(/\[data-theme~="editorial"\]\[data-theme~="dark"\]\{[^}]*--bg-canvas:#141413/);
+    expect(css).toMatch(/\[data-theme~="editorial"\]\[data-theme~="dark"\]\{[^}]*--text-primary:#F0EEE9/);
+    expect(css).toMatch(/\[data-theme~="editorial"\]\[data-theme~="dark"\]\{[^}]*--accent:#F0EEE9/);
+    expect(css).toMatch(/\[data-theme~="editorial"\]\[data-theme~="dark"\]\{[^}]*--accent-contrast:#141413/);
+    // The ancestor/descendant composition still serves the Viewer's nested dark element.
+    expect(css).toContain('[data-theme~="editorial"] [data-theme~="dark"]');
+  });
+
+  it('Editorial radius rebuild: the sharp ladder is 0px (measured — the source rounds nothing); pill anatomy survives', () => {
+    const radiusCss = readFileSync(resolve(__dirname, '../../design-system/tokens/radius.css'), 'utf8');
+    const block = radiusCss.slice(
+      radiusCss.indexOf('[data-theme~="editorial"]{'),
+      radiusCss.indexOf('\n}', radiusCss.indexOf('[data-theme~="editorial"]{')),
+    );
+    expect(block).toContain('--radius-md:0px');
+    expect(block).toContain('--radius-tile:0px');
+    expect(block).toContain('--radius-sheet:0px');
+    expect(radiusCss).toContain('--radius-pill:999px');
+  });
+
   it('WallGrid: renders children with independent column offsets (asymmetric, not row-aligned)', () => {
     const { container } = render(
       <WallGrid columns={3}>

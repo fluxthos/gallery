@@ -135,16 +135,20 @@
   --danger-soft:rgba(225,69,72,.18);
 }
 
-/* Editorial scope — museum-print register: pure-white canvas, near-black ink text, hairline
-   strokes, opaque flat surfaces (glass collapsed to surfaces — see effects.css for blur/shadow).
-   Accent tokens are deliberately NOT overridden: editorial keeps the system's single azure
-   accent and reuses --success for the live-status pulse dot (zero new hues). */
+/* Editorial scope — museum-print register, rebuilt 2026-08-26 from measured luminagaleria.com
+   material (guidelines/editorial-source-material.md): pure-white canvas, near-black ink text,
+   ink hairlines, opaque flat surfaces (glass collapsed to surfaces — see effects.css), and a
+   MONOCHROME accent: the source site's chrome carries no hue — its solid buttons are ink
+   (#111111) with white text, links are ink. Azure stays Classic/Dark only.
+   --surface-sunken moves to a neutral warm grey (the source's surfaces are achromatic; the
+   default theme's cool blue-grey cast read wrong on the pure-white canvas). */
 [data-theme~="editorial"]{
-  /* #FFFFFF is starker than the default theme's cool-tinted --gray-50 canvas on purpose. */
+  /* #FFFFFF is starker than the default theme's cool-tinted --gray-50 canvas on purpose —
+     measured: the source body background is pure white. */
   --bg-canvas:#FFFFFF;
-  /* No soft radial-tint canvas texture under editorial. */
+  /* No soft radial-tint canvas texture under editorial (source has none). */
   --bg-mesh:none;
-  /* Adaptation.md's near-black; also the reference ink for this scope's stroke ladder below. */
+  /* Measured body ink. */
   --text-primary:#141413;
   /* Deliberate restatements of the DEFAULT theme's own values (--gray-0 / var(--gray-25)),
      not overrides that change anything: panels sit flush with the canvas by design and are
@@ -152,6 +156,12 @@
      Stated explicitly so this block reads as the complete picture of editorial's surfaces. */
   --surface-1:#FFFFFF;
   --surface-2:var(--gray-25);
+  /* Neutral, achromatic step (source surfaces carry no blue cast). */
+  --surface-sunken:#EDEDEB;
+  /* Ink-alpha interaction tints (source hover states are ink-on-white, not grey-on-white). */
+  --surface-hover:rgba(20,20,19,.045);
+  --surface-press:rgba(20,20,19,.09);
+  --surface-selected:rgba(20,20,19,.07);
   /* Glass collapse: every glass surface in components/ui.css reads these tokens only, so
      collapsing them to opaque surface values flattens all glass with zero component changes.
      backdrop-filter becomes blur(0px) via effects.css — a visual no-op behind an opaque fill. */
@@ -167,17 +177,76 @@
   --stroke-strong:rgba(20,20,19,.34);
   --glass-stroke:rgba(20,20,19,.14);
   --glass-stroke-outer:rgba(20,20,19,.08);
+  /* Monochrome accent — measured: the source's solid button is #111111 bg / white text and
+     its links are ink. Hover/press walk the source's own grey ladder (#000 / #282828). */
+  --accent:#111111;
+  --accent-hover:#000000;
+  --accent-press:#282828;
+  --accent-soft:rgba(17,17,17,.06);
+  --accent-soft-hover:rgba(17,17,17,.10);
+  --accent-contrast:#FFFFFF;
+  --accent-ring:rgba(17,17,17,.28);
+  --text-accent:#141413;
 }
 
 /* Editorial ancestor + dark descendant (the Viewer/Editor set data-theme="dark" on their own
    nested div — never both values on one element). Specificity 0,2,0 deterministically beats
    dark's own 0,1,0 rule on that element, regardless of source order, for every token BOTH
-   scopes redefine. Only editorial's register (flat glass) carries into the immersive viewer;
-   its light canvas does NOT — dark's --bg-canvas/--surface-*/--text-* and its own light-on-dark
-   strokes are intentionally left untouched so the media backdrop stays dark and legible. */
+   scopes redefine. Only editorial's register (flat glass, monochrome accent) carries into
+   the immersive viewer; its light canvas does NOT — dark's --bg-canvas/--surface-*/--text-*
+   and its own light-on-dark strokes are intentionally left untouched so the media backdrop
+   stays dark and legible. */
 [data-theme~="editorial"] [data-theme~="dark"]{
   --glass-strong:var(--gray-800);
   --glass:var(--gray-800);
   --glass-soft:var(--gray-700);
   --glass-dim:var(--gray-950);
+}
+
+/* Editorial × dark — curated combination, rebuilt 2026-08-26 (guidelines/editorial-source-
+   material.md). The source site is light-only; its "dark" exists only over photography, so
+   this scope is a curated EXTENSION from the same DNA: the ink itself becomes the canvas
+   (#141413), text turns paper-warm off-white, strokes go white-alpha, the accent inverts to
+   paper (the site's over-photo chrome — white controls on dark imagery), and the editorial
+   register (flat surfaces, sharp corners) carries over via the shared [editorial] blocks.
+   Same-element selector (0,2,0) deterministically beats both single-scope 0,1,0 blocks for
+   every token both redefine — this is what makes the app root's combined "editorial dark"
+   value resolve without source-order accidents. The descendant block above still serves the
+   Viewer's nested dark element under an editorial ancestor. */
+[data-theme~="editorial"][data-theme~="dark"]{
+  --bg-canvas:#141413;
+  --bg-mesh:none;
+  --surface-1:#1B1A19;
+  --surface-2:#222120;
+  --surface-sunken:#0E0E0D;
+  --surface-media:#0A0A09;
+  --surface-hover:rgba(240,238,233,.06);
+  --surface-press:rgba(240,238,233,.11);
+  --surface-selected:rgba(240,238,233,.09);
+  --glass-strong:#1B1A19;
+  --glass:#1B1A19;
+  --glass-soft:#222120;
+  --glass-dim:rgba(10,10,9,.72);
+  --glass-stroke:rgba(240,238,233,.16);
+  --glass-stroke-outer:rgba(0,0,0,.44);
+  --text-primary:#F0EEE9;
+  --text-secondary:#C9C6BE;
+  --text-muted:#98958D;
+  --text-faint:#6E6C66;
+  --text-inverse:#141413;
+  --text-accent:#F0EEE9;
+  --stroke-hairline:rgba(240,238,233,.12);
+  --stroke:rgba(240,238,233,.20);
+  --stroke-strong:rgba(240,238,233,.32);
+  /* Paper accent: the source's over-photo chrome (white controls on dark imagery). */
+  --accent:#F0EEE9;
+  --accent-hover:#FFFFFF;
+  --accent-press:#D9D6CE;
+  --accent-soft:rgba(240,238,233,.10);
+  --accent-soft-hover:rgba(240,238,233,.16);
+  --accent-contrast:#141413;
+  --accent-ring:rgba(240,238,233,.32);
+  --success-soft:rgba(63,191,149,.16);
+  --warning-soft:rgba(232,172,82,.14);
+  --danger-soft:rgba(233,106,108,.14);
 }

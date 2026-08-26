@@ -30,11 +30,14 @@
   --type-mono-sm:var(--fw-regular) var(--fs-12)/1.4 var(--font-mono);
   --type-mono-md:var(--fw-regular) var(--fs-13)/1.4 var(--font-mono);
 
-  /* Editorial register (adapt-lumina-galeria-style): serif display + italic title for
-     curatorial moments. Unscoped and opt-in per element on purpose — the serif applies to
-     specific exhibition-style moments, never to every headline/dialog/button under the
-     editorial theme. Consulted only where a component or card writes these tokens directly,
-     e.g. SpecSheet section headers, WallGrid captions, guidelines/type-editorial.card.html. */
-  --type-display-editorial:var(--fw-light) var(--fs-44)/var(--lh-snug) var(--font-serif);
-  --type-title-editorial:italic var(--fw-regular) var(--fs-28)/var(--lh-snug) var(--font-serif);
+  /* Editorial register — rebuilt 2026-08-26 from measured luminagaleria.com material
+     (guidelines/editorial-source-material.md): serif headlines are weight 400 at modest
+     sizes with tight negative tracking (-.04em measured on the source's h1), and italic is
+     NOT the register's voice — the source uses exactly one italic, a poetic moment. Pair
+     these with --tracking-editorial when set as page titles. Unscoped and opt-in per
+     element on purpose — consulted only where a component or card writes these tokens
+     directly, e.g. SpecSheet section headers, WallGrid captions. */
+  --type-display-editorial:var(--fw-regular) var(--fs-44)/var(--lh-snug) var(--font-serif);
+  --type-title-editorial:var(--fw-regular) var(--fs-22)/var(--lh-snug) var(--font-serif);
+  --tracking-editorial:-.04em; /* @kind font */
 }
