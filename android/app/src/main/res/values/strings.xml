@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Flux Gallery</string>
+    <string name="offline_body">Flux Gallery needs a connection the first time it opens.</string>
+    <string name="offline_retry">Try again</string>
+</resources>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FavouritesProvider } from './favourites/FavouritesContext';
 import { PhotoLibraryProvider, usePhotoLibrary } from './photo-source/PhotoLibraryContext';
 import { useSettings } from './settings/SettingsContext';
 import { ToastProvider, ToastHost } from './app/ToastHost';
@@ -12,6 +13,7 @@ import { SettingsScreen } from './screens/SettingsScreen';
 import { SourcesScreen } from './screens/SourcesScreen';
 import { useShellMode, useViewportWidth, isNarrowMobile } from './lib/breakpoint';
 import type { Route } from './app/routes';
+import { useBackLayer } from './app/useBackLayer';
 
 /**
  * The real app shell (spec.md AC1-AC2), replacing architecture-planning's placeholder. Composed
@@ -20,12 +22,16 @@ import type { Route } from './app/routes';
  * gallery-mobile/MobileApp.jsx, which are the UX reference, per spec.md's explicit instruction.
  */
 export function App() {
+  // favourites D2: FavouritesProvider sits ABOVE PhotoLibraryProvider — the library hydrates
+  // isFavorite from it and drives its orphan prune; the reverse edge would be a cycle.
   return (
-    <PhotoLibraryProvider>
-      <ToastProvider>
-        <AppShell />
-      </ToastProvider>
-    </PhotoLibraryProvider>
+    <FavouritesProvider>
+      <PhotoLibraryProvider>
+        <ToastProvider>
+          <AppShell />
+        </ToastProvider>
+      </PhotoLibraryProvider>
+    </FavouritesProvider>
   );
 }
 
@@ -47,6 +53,8 @@ export function AppShell() {
     setRoute(nextRoute);
     setOpenPhotoId(null);
   }
+
+  useBackLayer(route !== 'library', () => handleRoute('library'));
 
   // AC2: 768-1119px collapses to the rail automatically; the user can still manually collapse
   // the full sidebar at >=1120px via the toggle button.

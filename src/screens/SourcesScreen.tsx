@@ -7,7 +7,7 @@ import { getSourcesStore, enforceSingleEntry, newSourceId } from '../sources/sou
 import { deriveSourceStatus } from '../sources/deriveSourceStatus';
 import type { SourceEntry, SourceStatus } from '../sources/types';
 import { formatCount, formatMetadata } from '../lib/assertContentVoice';
-import type { PhotoSourceChannel } from '../photo-source/types';
+import type { PhotoSourceChannel, PhotoSourcePermissionState } from '../photo-source/types';
 
 /**
  * Sources manager (settings-screen AC16–AC22; tech-plan D6–D8, D11; approved mockups
@@ -21,7 +21,7 @@ import type { PhotoSourceChannel } from '../photo-source/types';
  * desktop persisted-scope gap (granted but reads fail → Needs attention with Re-pick, AC22).
  *
  * Channel shapes: folder rows on tauri-desktop and the browser's File System Access path; a
- * whole-device consent card on tauri-android/tauri-ios (AC19); the Safari/Firefox manual-picker
+ * whole-device consent card on android-shell/tauri-ios (AC19); the Safari/Firefox manual-picker
  * note card with its per-session Select button (AC19).
  */
 
@@ -56,7 +56,7 @@ const FLAT_CENTER: CSSProperties = {
 const FLAT_CENTER_TEXT: CSSProperties = { maxWidth: '100%', overflowWrap: 'break-word' };
 
 function kindForChannel(channel: PhotoSourceChannel): SourceEntry['kind'] {
-  if (channel === 'tauri-android' || channel === 'tauri-ios') return 'device';
+  if (channel === 'android-shell' || channel === 'tauri-ios') return 'device';
   return 'local-folder';
 }
 
@@ -119,7 +119,9 @@ export function SourcesScreen() {
     // Status matters beyond stored rows: the mobile consent card and the manual-picker note
     // reflect live consent even with nothing configured, so only the desktop/FSA empty case
     // (where neither rows nor cards render) skips the access check entirely.
-    const needsStatusCheck = list.length > 0 || source.channel !== 'tauri-desktop';
+    // The shell's card reads access straight from the library context: no probe walk.
+    const needsStatusCheck =
+      source.channel !== 'android-shell' && (list.length > 0 || source.channel !== 'tauri-desktop');
     if (!needsStatusCheck) {
       setRowStatus(null);
       setChecking(false);
@@ -212,6 +214,13 @@ export function SourcesScreen() {
         <div style={{ flex: 1, minWidth: 0, overflowY: 'auto' }}>
           <div style={COLUMN}>
             <h3 style={SECTION_HEADING}>Sources</h3>
+            {source.channel === 'android-shell' ? (
+              <ShellDeviceCard
+                access={access}
+                onAllow={() => void requestAccess()}
+                onOpenSettings={() => void source.openSettings?.()}
+              />
+            ) : (
             <SourceListBody
               channel={source.channel}
               manualPicker={source.channel === 'browser' && !access.canRequest}
@@ -223,6 +232,7 @@ export function SourcesScreen() {
               onChange={beginChange}
               onForget={(entry) => setConfirmingForgetId(entry.id)}
             />
+            )}
           </div>
         </div>
       )}
@@ -261,12 +271,12 @@ function SourceListBody({
   onChange: (entry: SourceEntry) => void;
   onForget: (entry: SourceEntry) => void;
 }) {
-  const isMobileConsent = channel === 'tauri-android' || channel === 'tauri-ios';
+  const isMobileConsent = channel === 'tauri-ios';
 
-  // AC19: mobile channels have no folder concept — one consent card stands in for rows.
+  // AC19: mobile has no folder concept — one consent card stands in for rows.
   if (isMobileConsent) {
     return (
-      <MobileConsentCard channel={channel} connected={rowStatus === 'connected'} checking={checking} onRegrant={onAdd} />
+      <MobileConsentCard connected={rowStatus === 'connected'} checking={checking} onRegrant={onAdd} />
     );
   }
 
@@ -405,18 +415,14 @@ function SourceRow({
 }
 
 function MobileConsentCard({
-  channel,
   connected,
   checking,
   onRegrant,
 }: {
-  channel: PhotoSourceChannel;
   connected: boolean;
   checking: boolean;
   onRegrant: () => void;
 }) {
-  const meta =
-    channel === 'tauri-android' ? 'All photos via MediaStore' : 'All photos in your Photos library';
   return (
     <div>
       {checking ? (
@@ -425,7 +431,7 @@ function MobileConsentCard({
         <CloudSourceRow
           provider="device"
           name="Device photos"
-          meta={meta}
+          meta="All photos in your Photos library"
           status={connected ? 'connected' : 'off'}
           statusLabel={connected ? 'Connected' : 'Not granted'}
         />
@@ -434,7 +440,36 @@ function MobileConsentCard({
       <Button variant="ghost" block style={{ marginTop: 'var(--space-3)' }} onClick={onRegrant}>
         Re-grant access
       </Button>
-      <p style={ROW_NOTE}>Android and iOS have no folders — device access stands in for rows.</p>
+      <p style={ROW_NOTE}>iOS has no folders — device access stands in for rows.</p>
+    </div>
+  );
+}
+
+/** AC12: the device is the only source in the Android shell — one card, no folder actions. */
+function ShellDeviceCard({
+  access,
+  onAllow,
+  onOpenSettings,
+}: {
+  access: PhotoSourcePermissionState;
+  onAllow: () => void;
+  onOpenSettings: () => void;
+}) {
+  return (
+    <div>
+      <CloudSourceRow
+        provider="device"
+        name="Device photos"
+        meta="Photos and videos on this device"
+        status={access.granted ? 'connected' : 'off'}
+        statusLabel={access.granted ? 'Connected' : 'Not granted'}
+      />
+      {access.granted ? null : (
+        <Button variant="ghost" block style={{ marginTop: 'var(--space-3)' }} onClick={access.blocked ? onOpenSettings : onAllow}>
+          {access.blocked ? 'Open settings' : 'Allow access'}
+        </Button>
+      )}
+      <p style={ROW_NOTE}>Android decides what Flux can see. Change it in system settings.</p>
     </div>
   );
 }

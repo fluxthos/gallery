@@ -1,6 +1,6 @@
 /**
  * The one interface all four photo-access channels implement (research-brief.md
- * "Recommended approach"): tauri-desktop, tauri-android, tauri-ios, browser.
+ * "Recommended approach"): tauri-desktop, tauri-ios, android-shell, browser.
  * Library/Viewer UI code depends only on this interface, never on a specific channel —
  * swapping or adding an implementation must never touch screen code.
  */
@@ -18,6 +18,12 @@ export interface PhotoAsset {
   durationSeconds?: number;
   /** Capture location label, if the source can supply one. Never geocoded client-side. */
   place?: string;
+  /**
+   * favourites feature (tech-plan.md D2): hydrated onto painted assets by PhotoLibraryContext
+   * from the favourites store (src/favourites/) — PhotoSource implementations never set it.
+   * Always treat as possibly undefined; the authoritative lookup is useFavourites().isFavourite.
+   */
+  isFavorite?: boolean;
 }
 
 export interface PhotoSourcePermissionState {
@@ -27,7 +33,13 @@ export interface PhotoSourcePermissionState {
    * picker fallback: no persistent handle, the user re-selects every session).
    */
   canRequest: boolean;
+  /** android-shell: Android no longer shows its dialog; only the app's system settings can grant. */
+  blocked?: boolean;
+  /** android-shell: nothing has been asked yet, so the app asks at once, with no screen of its own. */
+  neverAsked?: boolean;
 }
+
+export type TrashOutcome = 'trashed' | 'cancelled';
 
 /**
  * Names what is currently configured WITHOUT exposing channel internals to UI code
@@ -41,7 +53,7 @@ export interface SourceDescriptor {
   path?: string;
 }
 
-export type PhotoSourceChannel = 'tauri-desktop' | 'tauri-android' | 'tauri-ios' | 'browser';
+export type PhotoSourceChannel = 'tauri-desktop' | 'tauri-ios' | 'android-shell' | 'browser';
 
 /**
  * Options for `PhotoSource.list()`. Both optional and additive — a call with no options behaves
@@ -98,4 +110,10 @@ export interface PhotoSource {
   list(options?: PhotoListOptions): Promise<PhotoAsset[]>;
   thumbnail(id: string, maxDimensionPx: number): Promise<Blob>;
   read(id: string): Promise<Blob>;
+  /** Same-origin URL of the original, for sources that serve media by URL (video, large images). */
+  mediaUrl?(id: string): string;
+  /** Moves the item to the system trash after the platform's own confirmation; rejects on failure. */
+  trash?(id: string): Promise<TrashOutcome>;
+  /** Opens the app's page in the system settings. */
+  openSettings?(): Promise<void>;
 }

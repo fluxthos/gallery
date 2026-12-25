@@ -34,7 +34,7 @@ photography-gallery site (luminagaleria.com) — observed design facts only, no 
 | Icons | **Lucide** 0.469.0 static SVGs from CDN, masked to `currentColor` | No icon set supplied. 2px stroke, 24px grid — matches the light chrome. |
 | Logo | **None drawn.** The brand name is set in type wherever a mark would go | No logo was supplied and a mark must not be invented. See `guidelines/wordmark.card.html`. |
 | Photography | picsum.photos seeded placeholders | No product imagery supplied. |
-| Name | **Flux Gallery** | Finalized 2026-08-21 (`.tlk/memory/decisions.md`) — the app now ships under this name. `thumbnail.html`, kit title bars, and `SKILL.md` in this folder still say the placeholder "Lumina"; that rename is tracked separately as DD-001 in `.tlk/features/2026-08-21-core-photo-library/deferred.md`. |
+| Name | **Flux Gallery** | Finalized 2026-08-21 — the app now ships under this name. Kit title bars still say the placeholder "Lumina"; that rename is tracked separately. |
 
 ---
 
@@ -256,12 +256,6 @@ DatePicker, EmptyState. Add them only once real screens require them.
 - `ui_kits/gallery-mobile/` — the same app running live at 320px (folded), 390px (phone) and 520px
   (unfolded/tablet), with bottom sheets and the floating tab bar.
 
-## Templates
-Three copy-and-edit starting files for consuming projects, each composed only of this system's
-components: `templates/gallery-library/` (desktop library, 1440×900), `templates/gallery-mobile/`
-(phone library, 390×844) and `templates/photo-editor/` (dark editor, 1440×900). Each loads the system
-via its sibling `ds-base.js`; consumers point the `base` line in that file at their bound `_ds/` copy.
-
 ## Index of this folder
 | Path | What it is |
 |---|---|
@@ -276,13 +270,8 @@ via its sibling `ds-base.js`; consumers point the `base` line in that file at th
 | `components/ui.css` | The `.lm-*` class layer used by every component |
 | `components/<group>/` | The 23 primitives and the `useRevealOnScroll` hook (`.jsx`/`.js` + `.d.ts` + `.prompt.md`, one card HTML per directory) |
 | `guidelines/*.card.html` | 24 foundation specimen cards (Colors, Type, Spacing, Effects, Brand + three editorial-theme cards) |
-| `templates/gallery-library/` | Template — desktop library screen (editable starting file for consumers) |
-| `templates/gallery-mobile/` | Template — phone library screen with tab bar |
-| `templates/photo-editor/` | Template — dark editor with tool rail and adjustment sliders |
 | `ui_kits/gallery-desktop/` | Desktop app recreation + README |
 | `ui_kits/gallery-mobile/` | Mobile / folded / tablet recreation + README |
-| `thumbnail.html` | Homepage tile for this design system |
-| `SKILL.md` | Agent Skill front matter for use outside this project |
 
 There is no `assets/` folder: no logo, illustration or photograph was supplied, and none was invented.
 Photography in cards and kits comes from picsum.photos placeholders.

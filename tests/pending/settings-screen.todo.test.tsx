@@ -565,8 +565,8 @@ describe('settings: Sources screen (AC16, AC18, AC19, AC22)', () => {
   it('mobile consent card replaces rows; manual-picker note with Select button', async () => {
     // Android/iOS: no folders — one consent card instead of rows (AC19), reflecting live consent.
     // Not-granted first (no harness pre-grant): the card says so and offers Re-grant.
-    await openSources(buildSourceMock({ channel: 'tauri-android', queryGranted: false }), undefined, false);
-    expect(await screen.findByText('All photos via MediaStore')).toBeInTheDocument();
+    await openSources(buildSourceMock({ channel: 'tauri-ios', queryGranted: false }), undefined, false);
+    expect(await screen.findByText('All photos in your Photos library')).toBeInTheDocument();
     expect(screen.getByText('Device photos')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Re-grant access' })).toBeInTheDocument();
     expect(screen.getByText('Not granted')).toBeInTheDocument();

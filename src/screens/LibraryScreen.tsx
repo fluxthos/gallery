@@ -336,6 +336,18 @@ export function LibraryScreen({ onToggleSidebar, onOpenPhoto }: LibraryScreenPro
 
   function renderBody() {
     if (!access.granted) {
+      if (source.channel === 'android-shell') {
+        // Before the first answer, and while Android's first dialog is up, the app shows nothing (AC7).
+        if (access.neverAsked) return <div style={{ flex: 1 }} />;
+        return (
+          <ShellAccessPrompt
+            blocked={!!access.blocked}
+            busy={status === 'requesting'}
+            onAllow={requestAccess}
+            onOpenSettings={() => void source.openSettings?.()}
+          />
+        );
+      }
       return (
         <AccessPrompt channel={source.channel} canRequest={access.canRequest} onRequestAccess={requestAccess} />
       );
@@ -475,6 +487,34 @@ function AccessPrompt({
   );
 }
 
+/** The Android shell's prompt, shown only after a denial (AC8). */
+function ShellAccessPrompt({
+  blocked,
+  busy,
+  onAllow,
+  onOpenSettings,
+}: {
+  blocked: boolean;
+  busy: boolean;
+  onAllow: () => void;
+  onOpenSettings: () => void;
+}) {
+  return (
+    <div style={FLAT_CENTER}>
+      <Icon name="images" size={24} style={{ color: 'var(--text-faint)' }} />
+      <span style={{ ...FLAT_CENTER_TEXT, font: 'var(--type-title-sm)' }}>Browse the photos on this device</span>
+      <span style={{ ...FLAT_CENTER_TEXT, font: 'var(--type-body-sm)', color: 'var(--text-secondary)' }}>
+        {blocked
+          ? 'Allow photos and videos for Flux Gallery in Android settings.'
+          : 'Flux shows the photos and videos on this device. Nothing is uploaded.'}
+      </span>
+      <Button variant="primary" disabled={busy} onClick={blocked ? onOpenSettings : onAllow}>
+        {blocked ? 'Open settings' : 'Allow access'}
+      </Button>
+    </div>
+  );
+}
+
 function LoadingState({ loadedCount }: { loadedCount: number }) {
   return (
     <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -500,6 +540,14 @@ function ErrorState({ error, onRetry }: { error: string | null; onRetry: () => v
 }
 
 function EmptyState({ onRequestAccess, channel }: { onRequestAccess: () => void; channel: string }) {
+  if (channel === 'android-shell') {
+    return (
+      <div style={FLAT_CENTER}>
+        <Icon name="images" size={24} style={{ color: 'var(--text-faint)' }} />
+        <span style={{ ...FLAT_CENTER_TEXT, font: 'var(--type-title-sm)' }}>No photos on this device</span>
+      </div>
+    );
+  }
   // AC6: names the next step, never a failure/error framing.
   const body =
     channel === 'browser'

@@ -3,6 +3,7 @@ import { SegmentedControl, SpecSheet } from 'design-system';
 import { useSettings } from '../settings/SettingsContext';
 import { useShellMode } from '../lib/breakpoint';
 import { isRunningInTauri } from '../lib/isTauri';
+import { getShellBridge } from '../photo-source/androidShellSource';
 
 /**
  * Settings screen (settings-screen spec AC2/AC3/AC8/AC14, tech-plan D9; approved mockups
@@ -169,7 +170,7 @@ export function SettingsScreen() {
               label: 'Version',
               value: <span style={{ font: 'var(--type-mono-sm)' }}>{__APP_VERSION__}</span>,
             },
-            { label: 'Channel', value: isRunningInTauri() ? 'Tauri desktop' : 'Browser PWA' },
+            { label: 'Channel', value: getShellBridge() ? 'Android app' : isRunningInTauri() ? 'Tauri desktop' : 'Browser PWA' },
           ]}
         />
       </div>

@@ -16,7 +16,13 @@ import { getThumbnail } from '../thumbnail/thumbnailCache';
  * A mount that unmounts before resolution simply opts out (`cancelled`) without cancelling the
  * shared load its siblings may still be waiting on.
  */
-export function useThumbnailUrl(source: PhotoSource, id: string, maxDimensionPx: number): string | null {
+export function useThumbnailUrl(
+  source: PhotoSource,
+  id: string,
+  maxDimensionPx: number,
+  /** Called when the load fails; must be stable. */
+  onError?: () => void,
+): string | null {
   const [url, setUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -30,14 +36,16 @@ export function useThumbnailUrl(source: PhotoSource, id: string, maxDimensionPx:
         setUrl(objectUrl);
       })
       .catch(() => {
-        if (!cancelled) setUrl(null);
+        if (cancelled) return;
+        setUrl(null);
+        onError?.();
       });
 
     return () => {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [source, id, maxDimensionPx]);
+  }, [source, id, maxDimensionPx, onError]);
 
   return url;
 }
