@@ -66,12 +66,8 @@ export default defineConfig({
     // The kit's copies under these folders ship Playwright templates that are not this project's tests.
     exclude: [...configDefaults.exclude, '.claude/**', '.tlk/**', 'talaka/**'],
     // Node 26 defines its own (unusable) localStorage, which shadows jsdom's.
-    poolOptions: {
-      forks: {
-        execArgv: process.allowedNodeEnvironmentFlags.has('--no-experimental-webstorage')
-          ? ['--no-experimental-webstorage']
-          : [],
-      },
-    },
+    execArgv: process.allowedNodeEnvironmentFlags.has('--no-experimental-webstorage')
+      ? ['--no-experimental-webstorage']
+      : [],
   },
 });
