@@ -1,0 +1,201 @@
+{
+  "$comment": "Single source of truth for the page<->Android shell bridge (AC5). Read by tests/android-shell-*.test.* and the JVM tests. Additive changes keep contractVersion; a breaking change bumps it. The page must work with an older APK: unknown capability -> error.",
+  "contractVersion": 1,
+  "bridgeObject": "FluxShell",
+  "transport": {
+    "request": {
+      "v": 1,
+      "id": "string",
+      "cap": "string",
+      "args": "object"
+    },
+    "response": {
+      "v": 1,
+      "id": "string",
+      "ok": "boolean",
+      "result": "object when ok",
+      "error": "one of errors when not ok"
+    }
+  },
+  "errors": [
+    "unknown-capability",
+    "bad-args",
+    "denied",
+    "failed"
+  ],
+  "policy": {
+    "allowedOrigin": "https://fluxthos.github.io",
+    "startUrl": "https://fluxthos.github.io/gallery/",
+    "originVectors": [
+      {
+        "origin": "https://fluxthos.github.io",
+        "isMainFrame": true,
+        "allowed": true
+      },
+      {
+        "origin": "https://fluxthos.github.io",
+        "isMainFrame": false,
+        "allowed": false
+      },
+      {
+        "origin": "http://fluxthos.github.io",
+        "isMainFrame": true,
+        "allowed": false
+      },
+      {
+        "origin": "https://fluxthos.github.io:8443",
+        "isMainFrame": true,
+        "allowed": false
+      },
+      {
+        "origin": "https://fluxthos.github.io.evil.example",
+        "isMainFrame": true,
+        "allowed": false
+      },
+      {
+        "origin": "null",
+        "isMainFrame": true,
+        "allowed": false
+      },
+      {
+        "origin": "",
+        "isMainFrame": true,
+        "allowed": false
+      }
+    ],
+    "navigationVectors": [
+      {
+        "url": "https://fluxthos.github.io/gallery/",
+        "decision": "stay"
+      },
+      {
+        "url": "https://fluxthos.github.io/gallery/index.html?x=1#top",
+        "decision": "stay"
+      },
+      {
+        "url": "https://fluxthos.github.io/gallery/_media/file/i42",
+        "decision": "stay"
+      },
+      {
+        "url": "https://fluxthos.github.io/gallery/../other/",
+        "decision": "external"
+      },
+      {
+        "url": "https://fluxthos.github.io/gallery-evil/",
+        "decision": "external"
+      },
+      {
+        "url": "https://fluxthos.github.io/",
+        "decision": "external"
+      },
+      {
+        "url": "http://fluxthos.github.io/gallery/",
+        "decision": "external"
+      },
+      {
+        "url": "https://evil.example/gallery/",
+        "decision": "external"
+      },
+      {
+        "url": "intent://x#Intent;end",
+        "decision": "block"
+      },
+      {
+        "url": "file:///sdcard/a",
+        "decision": "block"
+      },
+      {
+        "url": "javascript:alert(1)",
+        "decision": "block"
+      },
+      {
+        "url": "data:text/html,x",
+        "decision": "block"
+      },
+      {
+        "url": "content://media/1",
+        "decision": "block"
+      },
+      {
+        "url": "",
+        "decision": "block"
+      }
+    ]
+  },
+  "media": {
+    "thumb": "_media/thumb/{id}?s={px}",
+    "file": "_media/file/{id}",
+    "idPattern": "^[iv][0-9]{1,19}$"
+  },
+  "accessStates": [
+    "all",
+    "denied",
+    "blocked",
+    "not-asked"
+  ],
+  "capabilities": {
+    "info": {
+      "args": {},
+      "example": {
+        "shellVersionName": "1.0.0",
+        "contractVersion": 1
+      }
+    },
+    "access": {
+      "args": {},
+      "example": {
+        "state": "all"
+      }
+    },
+    "requestAccess": {
+      "args": {},
+      "example": {
+        "state": "all"
+      }
+    },
+    "openSettings": {
+      "args": {},
+      "example": {}
+    },
+    "listMedia": {
+      "args": {
+        "limit": "integer 1..500",
+        "cursor": "string, optional"
+      },
+      "example": {
+        "items": [
+          {
+            "id": "i42",
+            "kind": "image",
+            "name": "IMG_2041.jpg",
+            "dateTaken": "2026-12-24T10:00:00.000Z",
+            "width": 4000,
+            "height": 3000
+          },
+          {
+            "id": "v7",
+            "kind": "video",
+            "name": "VID_0317.mp4",
+            "dateTaken": "2026-12-23T10:00:00.000Z",
+            "width": 1920,
+            "height": 1080,
+            "durationSeconds": 42
+          }
+        ],
+        "total": 2
+      }
+    },
+    "trash": {
+      "args": {
+        "id": "string matching media.idPattern, previously returned by listMedia"
+      },
+      "example": {
+        "outcome": "trashed"
+      },
+      "outcomes": [
+        "trashed",
+        "cancelled"
+      ]
+    }
+  }
+}

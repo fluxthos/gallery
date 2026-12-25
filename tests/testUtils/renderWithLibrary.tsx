@@ -1,5 +1,6 @@
 import { render, act } from '@testing-library/react';
 import type { ReactElement } from 'react';
+import { FavouritesProvider } from '../../src/favourites/FavouritesContext';
 import { PhotoLibraryProvider } from '../../src/photo-source/PhotoLibraryContext';
 import { SettingsProvider } from '../../src/settings/SettingsContext';
 import { ToastProvider } from '../../src/app/ToastHost';
@@ -50,11 +51,17 @@ export async function renderWithLibrary(
     void source.requestAccess();
   }
   const result = render(
-    <PhotoLibraryProvider source={source} cache={cache}>
-      <ToastProvider>
-        <SettingsProvider>{ui}</SettingsProvider>
-      </ToastProvider>
-    </PhotoLibraryProvider>,
+    // favourites D2: same composition as App() — FavouritesProvider OUTSIDE PhotoLibraryProvider
+    // (the library hydrates from it and drives its prune). Tests that star photos should clear
+    // `fluxgallery.favourites` in their beforeEach: jsdom's localStorage persists for the whole
+    // process, exactly like the fake-indexeddb caveat on the cache below.
+    <FavouritesProvider>
+      <PhotoLibraryProvider source={source} cache={cache}>
+        <ToastProvider>
+          <SettingsProvider>{ui}</SettingsProvider>
+        </ToastProvider>
+      </PhotoLibraryProvider>
+    </FavouritesProvider>,
   );
   await act(async () => {
     await flushMicrotasks();

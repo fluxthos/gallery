@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, waitFor, act } from '@testing-library/react';
 import { PhotoLibraryProvider, usePhotoLibrary } from '../src/photo-source/PhotoLibraryContext';
+import { FavouritesProvider } from '../src/favourites/FavouritesContext';
 import { createMockPhotoSource } from '../src/photo-source/mockPhotoSource';
 import { createIndexedDbCache } from '../src/storage/indexedDbCache';
 import type { PhotoAsset, PhotoSource } from '../src/photo-source/types';
@@ -52,9 +53,11 @@ describe('PhotoLibraryProvider + metadata cache (A4)', () => {
     }
 
     render(
-      <PhotoLibraryProvider source={source} cache={cache}>
-        <Probe />
-      </PhotoLibraryProvider>,
+      <FavouritesProvider>
+        <PhotoLibraryProvider source={source} cache={cache}>
+          <Probe />
+        </PhotoLibraryProvider>
+      </FavouritesProvider>,
     );
 
     // The mock source resolves near-instantly (no artificial I/O delay), so the "stale" paint is
@@ -78,9 +81,11 @@ describe('PhotoLibraryProvider + metadata cache (A4)', () => {
     }
 
     render(
-      <PhotoLibraryProvider source={source} cache={cache}>
-        <Probe />
-      </PhotoLibraryProvider>,
+      <FavouritesProvider>
+        <PhotoLibraryProvider source={source} cache={cache}>
+          <Probe />
+        </PhotoLibraryProvider>
+      </FavouritesProvider>,
     );
 
     await waitFor(async () => {
@@ -116,9 +121,11 @@ function renderProviderWithProbe(source: PhotoSource, cache: ReturnType<typeof c
     return null;
   }
   render(
-    <PhotoLibraryProvider source={source} cache={cache}>
-      <Probe />
-    </PhotoLibraryProvider>,
+    <FavouritesProvider>
+      <PhotoLibraryProvider source={source} cache={cache}>
+        <Probe />
+      </PhotoLibraryProvider>
+    </FavouritesProvider>,
   );
   return () => snapshot;
 }
@@ -214,9 +221,11 @@ describe('PhotoLibraryProvider single scan controller (fix A.2)', () => {
       return null;
     }
     render(
-      <PhotoLibraryProvider source={source} cache={cache}>
-        <Probe />
-      </PhotoLibraryProvider>,
+      <FavouritesProvider>
+        <PhotoLibraryProvider source={source} cache={cache}>
+          <Probe />
+        </PhotoLibraryProvider>
+      </FavouritesProvider>,
     );
 
     // The mount-restore scan starts and parks mid-walk.

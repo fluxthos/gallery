@@ -7,11 +7,10 @@ import React from 'react';
 // (lucide-static@0.469.0, same version this file pinned) is copied into public/icons/ by
 // `npm run vendor-assets` (scripts/vendor-assets.mjs) and precached by the service worker
 // alongside the JS/CSS app shell — see vite.config.ts's workbox.globPatterns.
-const ICON_BASE = '/icons/';
-
 /* Lucide (static SVG, 2px stroke) rendered as a CSS mask so the glyph inherits currentColor. */
 export function Icon({ name, size = 16, title, className = '', style = {}, ...rest }) {
-  const url = 'url("' + ICON_BASE + name + '.svg")';
+  // BASE_URL: the web build is also served under a sub-path (GitHub Pages).
+  const url = 'url("' + import.meta.env.BASE_URL + 'icons/' + name + '.svg")';
   return (
     <span
       className={('lm-icon ' + className).trim()}

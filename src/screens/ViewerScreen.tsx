@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Badge, Button, GlassPanel, IconButton, Toolbar } from 'design-system';
 import { usePhotoLibrary } from '../photo-source/PhotoLibraryContext';
 import { useThumbnailUrl } from '../photo-source/useThumbnailUrl';
 import { useShellMode } from '../lib/breakpoint';
+import { useBackLayer } from '../app/useBackLayer';
+import { useToast } from '../app/ToastHost';
+import { TrashConfirm } from './TrashConfirm';
 import { usePrefersReducedMotion } from '../lib/useReducedMotion';
 import { formatMetadata } from '../lib/assertContentVoice';
 import { groupPhotosByMonth } from '../lib/groupByMonth';
@@ -26,11 +30,21 @@ export interface ViewerScreenProps {
 
 /** AC7-AC11: the full-screen dark Viewer. */
 export function ViewerScreen({ photoId, onClose, onStepTo }: ViewerScreenProps) {
-  const { source, photos: libraryPhotos } = usePhotoLibrary();
+  const { source, photos: libraryPhotos, trashPhoto } = usePhotoLibrary();
+  const { showToast } = useToast();
+  const inShell = source.channel === 'android-shell';
   const shellMode = useShellMode();
   const reducedMotion = usePrefersReducedMotion();
   const [info, setInfo] = useState(shellMode !== 'mobile');
   const filmstripRef = useRef<HTMLDivElement>(null);
+  const deleteRef = useRef<HTMLSpanElement>(null);
+  const imageRef = useRef<HTMLDivElement>(null);
+  /** 'busy': Android is asking; the confirm stays up with its buttons disabled. */
+  const [confirm, setConfirm] = useState<'closed' | 'open' | 'busy'>('closed');
+  const cancelConfirm = () => {
+    if (confirm !== 'open') return;
+    setConfirm('closed');
+  };
 
   // AC8's "next/previous" must step through the same order the grid displays (month-grouped,
   // newest-first) — not usePhotoLibrary()'s raw source-list order, which a PhotoSource
@@ -41,6 +55,48 @@ export function ViewerScreen({ photoId, onClose, onStepTo }: ViewerScreenProps) 
 
   const index = useMemo(() => photos.findIndex((p) => p.id === photoId), [photos, photoId]);
   const photo = index >= 0 ? photos[index] : undefined;
+
+  // The open item left the library (trashed here, or removed outside the app): step to the item
+  // that took its place, else the previous one, else close.
+  const lastIndexRef = useRef(index);
+  useEffect(() => {
+    if (index >= 0) {
+      lastIndexRef.current = index;
+      return;
+    }
+    if (lastIndexRef.current < 0) return;
+    const next = photos[Math.min(lastIndexRef.current, photos.length - 1)];
+    if (next) onStepTo(next.id);
+    else onClose();
+  }, [index, photos, onStepTo, onClose]);
+
+  useBackLayer(true, onClose);
+  useBackLayer(info && shellMode === 'mobile', () => setInfo(false));
+  useBackLayer(confirm !== 'closed', cancelConfirm);
+
+  // Focus returns to Delete on cancel or failure, and moves to the image after a delete.
+  const focusTarget = useRef<'delete' | 'image' | null>(null);
+  useEffect(() => {
+    if (confirm !== 'closed' || !focusTarget.current || !photo) return;
+    const target = focusTarget.current === 'delete' ? deleteRef.current?.querySelector('button') : imageRef.current;
+    target?.focus();
+    focusTarget.current = null;
+  }, [confirm, photo]);
+
+  async function confirmTrash() {
+    if (!photo) return;
+    setConfirm('busy');
+    focusTarget.current = 'delete';
+    try {
+      if ((await trashPhoto(photo.id)) === 'trashed') {
+        focusTarget.current = 'image';
+        showToast({ tone: 'success', title: 'Moved to trash' });
+      }
+    } catch {
+      showToast({ tone: 'danger', title: 'Not moved to trash' });
+    }
+    setConfirm('closed');
+  }
 
   const canGoPrevious = photos.length > 0 && (WRAP_AROUND ? photos.length > 1 : index > 0);
   const canGoNext = photos.length > 0 && (WRAP_AROUND ? photos.length > 1 : index >= 0 && index < photos.length - 1);
@@ -59,6 +115,14 @@ export function ViewerScreen({ photoId, onClose, onStepTo }: ViewerScreenProps) 
   // AC8: arrow keys navigate; AC10: Esc closes.
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      // The confirm owns the keyboard while it is up.
+      if (confirm !== 'closed') {
+        if (event.key === 'Escape') {
+          focusTarget.current = 'delete';
+          cancelConfirm();
+        }
+        return;
+      }
       if (event.key === 'Escape') onClose();
       else if (event.key === 'ArrowLeft' && canGoPrevious) step(-1);
       else if (event.key === 'ArrowRight' && canGoNext) step(1);
@@ -66,7 +130,7 @@ export function ViewerScreen({ photoId, onClose, onStepTo }: ViewerScreenProps) 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index, canGoPrevious, canGoNext]);
+  }, [index, canGoPrevious, canGoNext, confirm]);
 
   // AC8: keep the filmstrip's active thumbnail in view as the current photo changes.
   useEffect(() => {
@@ -78,14 +142,16 @@ export function ViewerScreen({ photoId, onClose, onStepTo }: ViewerScreenProps) 
   // gesture library needed for one direction.
   const touchStartY = useRef<number | null>(null);
   function handleTouchStart(event: React.TouchEvent) {
-    touchStartY.current = event.touches[0]?.clientY ?? null;
+    // Drags that start on the video belong to its controls.
+    touchStartY.current =
+      event.target instanceof HTMLVideoElement ? null : (event.touches[0]?.clientY ?? null);
   }
   function handleTouchEnd(event: React.TouchEvent) {
     const startY = touchStartY.current;
     touchStartY.current = null;
     if (startY == null) return;
     const endY = event.changedTouches[0]?.clientY ?? startY;
-    if (endY - startY > 80) onClose();
+    if (endY - startY > 80 && confirm === 'closed') onClose();
   }
 
   if (!photo) return null;
@@ -122,12 +188,15 @@ export function ViewerScreen({ photoId, onClose, onStepTo }: ViewerScreenProps) 
           </Badge>
         ) : null}
         <Toolbar.Spacer />
-        <IconButton
-          icon="download"
-          label="Download original"
-          variant="onMedia"
-          onClick={() => downloadOriginal(source, photo)}
-        />
+        {/* AC19: in the shell the file is already on the device, and WebView ignores <a download>. */}
+        {inShell ? null : (
+          <IconButton
+            icon="download"
+            label="Download original"
+            variant="onMedia"
+            onClick={() => downloadOriginal(source, photo)}
+          />
+        )}
         <IconButton
           icon="info"
           label="Photo info"
@@ -135,14 +204,32 @@ export function ViewerScreen({ photoId, onClose, onStepTo }: ViewerScreenProps) 
           active={info}
           onClick={() => setInfo((v) => !v)}
         />
-        <Toolbar.Divider />
-        <Button variant="onMedia" icon="sliders-horizontal" disabled title="Not built yet">
-          Edit
-        </Button>
+        {source.trash ? (
+          <span ref={deleteRef} style={{ display: 'contents' }}>
+            <IconButton
+            icon="trash-2"
+            label="Move to trash"
+            variant="onMedia"
+            size="lg"
+            disabled={confirm !== 'closed'}
+            onClick={() => setConfirm('open')}
+            />
+          </span>
+        ) : null}
+        {/* The shell's phone toolbar stays on one line without the Edit stub. */}
+        {inShell && shellMode === 'mobile' ? null : (
+          <>
+            <Toolbar.Divider />
+            <Button variant="onMedia" icon="sliders-horizontal" disabled title="Not built yet">
+              Edit
+            </Button>
+          </>
+        )}
       </Toolbar>
 
       <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
-        <ViewerImage
+        <ViewerMedia
+          imageRef={imageRef}
           source={source}
           photo={photo}
           canGoPrevious={canGoPrevious}
@@ -152,6 +239,18 @@ export function ViewerScreen({ photoId, onClose, onStepTo }: ViewerScreenProps) 
         />
         {info ? <InfoPanel photo={photo} mobile={shellMode === 'mobile'} onClose={() => setInfo(false)} /> : null}
       </div>
+
+      {confirm !== 'closed' ? (
+        <TrashConfirm
+          photo={photo}
+          busy={confirm === 'busy'}
+          onCancel={() => {
+            focusTarget.current = 'delete';
+            cancelConfirm();
+          }}
+          onConfirm={() => void confirmTrash()}
+        />
+      ) : null}
 
       <div
         ref={filmstripRef}
@@ -175,7 +274,8 @@ export function ViewerScreen({ photoId, onClose, onStepTo }: ViewerScreenProps) 
   );
 }
 
-function ViewerImage({
+function ViewerMedia({
+  imageRef,
   source,
   photo,
   canGoPrevious,
@@ -183,6 +283,7 @@ function ViewerImage({
   onPrevious,
   onNext,
 }: {
+  imageRef: Ref<HTMLDivElement>;
   source: PhotoSource;
   photo: PhotoAsset;
   canGoPrevious: boolean;
@@ -190,16 +291,21 @@ function ViewerImage({
   onPrevious: () => void;
   onNext: () => void;
 }) {
-  const url = useThumbnailUrl(source, photo.id, VIEWER_IMAGE_MAX_DIMENSION_PX);
+  // A source with media URLs serves video and originals directly. WebView cannot decode HEIC or
+  // RAW, so those stills still go through thumbnail().
+  const mediaUrl = source.mediaUrl && (photo.isVideo || !(photo.isHeic || photo.isRaw)) ? source.mediaUrl(photo.id) : null;
+  let media: ReactNode;
+  if (!mediaUrl) media = <DecodedImage key={photo.id} source={source} photo={photo} />;
+  else if (photo.isVideo) media = <ViewerVideo key={photo.id} source={source} photo={photo} src={mediaUrl} />;
+  else media = <OriginalImage key={photo.id} source={source} photo={photo} src={mediaUrl} />;
+
   return (
-    <div style={{ flex: 1, minWidth: 0, position: 'relative', display: 'grid', placeItems: 'center', padding: 28 }}>
-      {url ? (
-        <img
-          src={url}
-          alt={formatMetadata([photo.filename, photo.place])}
-          style={{ maxWidth: '100%', maxHeight: '100%', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-media)' }}
-        />
-      ) : null}
+    <div
+      ref={imageRef}
+      tabIndex={-1}
+      style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative', display: 'grid', gridTemplate: 'minmax(0, 1fr) / minmax(0, 1fr)', placeItems: 'center', padding: 28 }}
+    >
+      {media}
       {canGoPrevious ? (
         <IconButton
           icon="chevron-left"
@@ -223,6 +329,65 @@ function ViewerImage({
         />
       ) : null}
     </div>
+  );
+}
+
+const MEDIA_STYLE = {
+  maxWidth: '100%',
+  maxHeight: '100%',
+  borderRadius: 'var(--radius-md)',
+  boxShadow: 'var(--shadow-media)',
+} as const;
+
+function MediaError({ text }: { text: string }) {
+  return <span style={{ font: 'var(--type-body-sm)', color: 'var(--text-on-media)' }}>{text}</span>;
+}
+
+/** A still shown through thumbnail(); keyed by photo id so a failure does not outlive its photo. */
+function DecodedImage({ source, photo }: { source: PhotoSource; photo: PhotoAsset }) {
+  const [failed, setFailed] = useState(false);
+  const fail = useCallback(() => setFailed(true), []);
+  const url = useThumbnailUrl(source, photo.id, VIEWER_IMAGE_MAX_DIMENSION_PX, fail);
+  if (failed) return <MediaError text="This photo can't be opened" />;
+  return url ? <img src={url} alt={formatMetadata([photo.filename, photo.place])} onError={fail} style={MEDIA_STYLE} /> : null;
+}
+
+/** The original by URL, with the filmstrip-size thumbnail until it arrives. */
+function OriginalImage({ source, photo, src }: { source: PhotoSource; photo: PhotoAsset; src: string }) {
+  const placeholder = useThumbnailUrl(source, photo.id, FILMSTRIP_THUMB_MAX_DIMENSION_PX);
+  const [state, setState] = useState<'loading' | 'loaded' | 'failed'>('loading');
+  if (state === 'failed') return <MediaError text="This photo can't be opened" />;
+  return (
+    <>
+      {state === 'loading' && placeholder ? (
+        <img src={placeholder} alt="" style={{ ...MEDIA_STYLE, gridArea: '1 / 1', height: '100%', objectFit: 'contain', boxShadow: 'none' }} />
+      ) : null}
+      <img
+        src={src}
+        alt={formatMetadata([photo.filename, photo.place])}
+        onLoad={() => setState('loaded')}
+        onError={() => setState('failed')}
+        style={{ ...MEDIA_STYLE, gridArea: '1 / 1', opacity: state === 'loaded' ? 1 : 0 }}
+      />
+    </>
+  );
+}
+
+/** Keyed by photo id: stepping or closing unmounts it, which stops playback. */
+function ViewerVideo({ source, photo, src }: { source: PhotoSource; photo: PhotoAsset; src: string }) {
+  const poster = useThumbnailUrl(source, photo.id, VIEWER_IMAGE_MAX_DIMENSION_PX);
+  const [failed, setFailed] = useState(false);
+  if (failed) return <MediaError text="This video can't be played here" />;
+  return (
+    <video
+      src={src}
+      poster={poster ?? undefined}
+      controls
+      playsInline
+      aria-label={photo.filename}
+      onError={() => setFailed(true)}
+      style={MEDIA_STYLE}
+    />
   );
 }
 

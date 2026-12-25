@@ -17,7 +17,7 @@ export interface PhotoSourceContractFixture {
  * Reusable contract test suite — the behavioural guarantee every PhotoSource implementation
  * must satisfy, regardless of channel. Run against the mock now (see
  * tests/photo-source.contract.test.ts); Cmok should run this same suite against each of the
- * four real implementations (Tauri-desktop, Tauri-Android, Tauri-iOS, Browser) as it builds
+ * four real implementations (Tauri-desktop, Tauri-iOS, Android shell, Browser) as it builds
  * them, so swapping/adding an implementation is verified the same way every time.
  *
  * IMPORTANT assumption (Bagnik F4, core-photo-library build): every `factory()` call below MUST
@@ -145,7 +145,7 @@ export function testPhotoSourceContract(
 
     it('exposes a channel identifier', async () => {
       const { source } = factory();
-      expect(['tauri-desktop', 'tauri-android', 'tauri-ios', 'browser']).toContain(source.channel);
+      expect(['tauri-desktop', 'tauri-ios', 'android-shell', 'browser']).toContain(source.channel);
     });
   });
 }

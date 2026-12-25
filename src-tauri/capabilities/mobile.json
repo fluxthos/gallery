@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "mobile",
-  "description": "Capabilities for the Android/iOS builds — the community MediaStore/Photos plugins (A3, tech-plan.md). Permission identifiers follow each plugin's presumed `<plugin-name>:default` convention (Tauri's standard ACL naming) — not independently verified against either plugin's actual permissions/ manifest in this build (no Android SDK or Xcode toolchain is available in this environment); re-check both plugins' generated permission schemas the first time `tauri android build`/`tauri ios build` actually runs.",
-  "platforms": ["android", "iOS"],
+  "description": "Capabilities for the iOS build — the community Photos plugin (A3, tech-plan.md). The permission identifier follows the plugin's presumed `<plugin-name>:default` convention (Tauri's standard ACL naming) — not independently verified against its permissions/ manifest (no Xcode toolchain is available in this environment); re-check the generated permission schema the first time `tauri ios build` runs.",
+  "platforms": ["iOS"],
   "windows": ["main"],
-  "permissions": ["core:default", "android-mediastore:default", "ios-photos:default"]
+  "permissions": ["core:default", "ios-photos:default"]
 }

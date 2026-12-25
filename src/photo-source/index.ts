@@ -1,6 +1,6 @@
 import type { PhotoSource } from './types';
 import { createTauriDesktopSource } from './tauriDesktopSource';
-import { createTauriAndroidSource } from './tauriAndroidSource';
+import { createAndroidShellSource, getShellBridge } from './androidShellSource';
 import { createTauriIosSource } from './tauriIosSource';
 import { createBrowserSource } from './browserSource';
 import { isRunningInTauri } from '../lib/isTauri';
@@ -15,11 +15,10 @@ import { isRunningInTauri } from '../lib/isTauri';
  * instantiation — no platform SDK is touched until a method on the chosen one actually runs.
  */
 export function getPhotoSource(): PhotoSource {
+  if (getShellBridge()) return createAndroidShellSource();
   if (!isRunningInTauri()) return createBrowserSource();
 
   switch (detectTauriPlatform()) {
-    case 'android':
-      return createTauriAndroidSource();
     case 'ios':
       return createTauriIosSource();
     case 'desktop':
@@ -27,7 +26,7 @@ export function getPhotoSource(): PhotoSource {
   }
 }
 
-type TauriPlatform = 'android' | 'ios' | 'desktop';
+type TauriPlatform = 'ios' | 'desktop';
 
 /**
  * No `@tauri-apps/plugin-os` dependency is added purely to answer "which OS" — the webview's own
@@ -36,7 +35,6 @@ type TauriPlatform = 'android' | 'ios' | 'desktop';
  */
 function detectTauriPlatform(): TauriPlatform {
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
-  if (/android/i.test(ua)) return 'android';
   if (/iphone|ipad|ipod/i.test(ua)) return 'ios';
   return 'desktop';
 }

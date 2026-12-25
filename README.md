@@ -17,11 +17,12 @@ The visual language — glass panels, tokens, all 21 UI components — lives in
 [`design-system/`](design-system/readme.md); see that file for the full design language and
 content voice this app follows.
 
-## Two ways to run it
+## Three ways to run it
 
-The app ships from one React + Vite + TypeScript codebase to two separate build targets.
+The app ships from one React + Vite + TypeScript codebase: a Tauri desktop/iOS app, a Progressive
+Web App, and an Android app that wraps the published web build.
 
-### Tauri app (Windows, macOS, Linux, Android, iOS)
+### Tauri app (Windows, macOS, Linux, iOS)
 
 The primary channel — a native app built from this repo's frontend plus the Rust project in
 `src-tauri/`.
@@ -32,9 +33,9 @@ npm run tauri dev      # desktop, dev mode
 npm run tauri build    # desktop, production bundle
 ```
 
-Android and iOS need their platform toolchains installed (`npm run tauri android dev`,
-`npm run tauri ios dev`). See [Known limitations](#known-limitations) below — on-device behaviour
-for both mobile platforms hasn't been verified yet, and a Windows production build currently fails
+iOS needs its platform toolchain installed (`npm run tauri ios dev`). See
+[Known limitations](#known-limitations) below — on-device behaviour on iOS hasn't been verified
+yet, and a Windows production build currently fails
 until real app icons are supplied.
 
 ### Progressive Web App
@@ -48,8 +49,57 @@ npm run build     # production build, in dist/ — includes the service worker
 npm run preview   # serve the production build locally
 ```
 
-Deploy `dist/` to any static host. No hosting domain has been chosen yet (see
-[Known limitations](#known-limitations)).
+A push to `main` (or a manual run of the **Pages** workflow) publishes it to GitHub Pages at
+<https://fluxthos.github.io/gallery/>. Once, before the first deploy: the repository must be
+public (or on a GitHub plan that allows Pages for private repositories), with **Settings → Pages →
+Source** set to **GitHub Actions**. The site is public either way. Set `VITE_BASE` to build for
+another sub-path.
+
+### Android app
+
+A thin native shell (`android/`, Android 11 or newer) that shows the published web build and adds
+what a web page cannot do: read this device's photos and videos and move them to the Android
+trash. It is installed from an APK, not from Google Play. It loads the Pages site above, so that
+site has to be published before the app can be used.
+
+**Build** needs Node, JDK 17 and the Android SDK with platform `android-36`;
+`bash android/build.sh --doctor` reports what is found. On Windows, run it from Git Bash. The
+release key stays outside the repository and is read from the environment:
+
+```bash
+export FLUX_KEYSTORE=/path/outside/the/repo/flux-gallery.jks
+export FLUX_KEYSTORE_PASSWORD=...
+bash android/build.sh --init-keystore   # once; back the file up
+bash android/build.sh                   # -> android/out/flux-gallery.apk
+adb install -r android/out/flux-gallery.apk
+```
+
+| Variable | Meaning |
+|---|---|
+| `FLUX_KEYSTORE` | Keystore file, as an absolute path outside the repository. Required for a release build |
+| `FLUX_KEYSTORE_PASSWORD` | Keystore password. Required for a release build |
+| `FLUX_KEY_PASSWORD` | Key password. Default: the keystore password |
+| `FLUX_KEY_ALIAS` | Key alias. Default: `flux-gallery` |
+| `JAVA_HOME`, `ANDROID_HOME` | JDK and SDK locations. If unset, the ones Bubblewrap downloaded are used, when present |
+
+**Install** with `adb` as above (USB debugging on), or copy the APK to the device, open it, and
+allow that app to install unknown apps when Android asks.
+
+An APK signed with a different key cannot update the installed app. `bash android/build.sh --test`
+runs the shell's unit tests.
+
+**Permissions.** Internet, to load the app; photos and videos, to show your library (on Android 11
+and 12 this is the storage permission). Android asks on first launch. If you decline, the Library
+offers to ask again, or to open the app's settings when Android no longer asks. The app does not
+upload your photos. Its code comes from the Pages site, so whoever can publish there controls what
+runs with this access.
+
+**Delete** in the viewer moves the file to the Android trash after you confirm, and Android
+confirms once more. It can be restored for 30 days from your gallery or file app. Cancelling at
+either step changes nothing, and the app has no permanent delete.
+
+**Updates.** A web deploy updates the app with no new APK. A new APK is needed only when the shell
+itself changes (`android/`). The first launch needs a connection; after that it opens offline.
 
 ## Choose your source
 
@@ -73,7 +123,7 @@ While the status is being checked, the row reads Checking access… rather than 
 | Channel | Platform | How access is granted | On your next visit |
 |---|---|---|---|
 | Tauri app | Windows, macOS, Linux | Native folder picker (Tauri's `fs`/`dialog` plugins) | Remembered — you don't choose again |
-| Tauri app | Android | System permission to your photo library (MediaStore) | Standard Android permission flow |
+| Android app | Android 11 or newer | System permission to your photos and videos | Remembered — you aren't asked again |
 | Tauri app | iOS | System permission to your photo library (Photos) | Standard iOS permission flow |
 | PWA | Chromium desktop, Chromium Android | Folder picker via the File System Access API | The app re-checks its permission rather than asking you to pick again |
 | PWA | Safari (desktop and iOS), Firefox | Manual multi-file picker — no folder access API exists here | You choose your photos again each visit |
@@ -93,9 +143,9 @@ first — "Forget this source?" with Cancel and Forget — and confirms once don
 
 ### On phones and tablets
 
-Android and iOS have no folder concept, so Sources shows a consent card instead of rows: Device
-photos with the current state (Connected or Not granted) and a Re-grant access button for granting
-or renewing permission.
+Phones have no folder concept, so Sources shows a card instead of rows: Device photos with the
+current state (Connected or Not granted). On iOS a Re-grant access button grants or renews
+permission; in the Android app the button appears only while access is missing.
 
 ### In Safari and Firefox
 
@@ -185,7 +235,7 @@ fit, so this section appears only on the desktop layout.
 ### About
 
 Three lines: the app name, the version this build carries, and the channel you're running — Tauri
-desktop or Browser PWA.
+desktop, Android app or Browser PWA.
 
 ## Development
 
@@ -214,10 +264,10 @@ re-implementing any component.
   must not be invented, so the PWA manifest and the Tauri bundle both ship with an empty icon
   list. On Windows this also blocks `npm run tauri build` at its resource-embedding step — `npm
   run dev` and the PWA channel are unaffected.
-- **PWA hosting hasn't been decided.** `dist/` is a standalone deployable build, but no domain or
-  static host has been chosen yet.
-- **Android and iOS Tauri builds are implemented but unverified on real devices** — the build
-  environment this feature shipped from has no Android SDK or Xcode toolchain installed.
+- **The Android app has been verified only by build and unit tests so far**; Android 11–12 are
+  untested and Android 14 is not a target.
+- **The iOS Tauri build is implemented but unverified on real devices** — no Xcode toolchain was
+  available.
 - **Favourites, Albums, the editor, and cloud sources** aren't built. Their navigation entries
   exist and route to a placeholder screen.
 - **One source at a time.** Sources manages a single source today; multi-folder libraries are a
